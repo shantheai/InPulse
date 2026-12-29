@@ -83,9 +83,12 @@ jobs:
           tag_name: latest
           name: InPulse Latest Build
           body: |
-            Automated Android debug APK build from `main` (${{ github.sha }}).
-            Package ID: `com.inpulse.terminal`
-          prerelease: true
+            Automated Android APK build from `main` (${{ github.sha }}).
+
+            - **Direct APK download:** https://github.com/${{ github.repository }}/releases/download/latest/InPulse-debug.apk
+            - **Package ID:** `com.inpulse.terminal`
+            - **Mode:** On-Device Standalone (works without a separate backend server)
+          prerelease: false
           make_latest: "true"
           files: InPulse-debug.apk
         env:
