@@ -69,3 +69,30 @@ export function isCapacitorNative(): boolean {
   const win = window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } };
   return Boolean(win.Capacitor?.isNativePlatform?.());
 }
+
+const STANDALONE_KEY = "inpulse_standalone_mode";
+
+export function setStandaloneOverride(enabled: boolean | null): void {
+  try {
+    if (enabled === null) window.localStorage.removeItem(STANDALONE_KEY);
+    else window.localStorage.setItem(STANDALONE_KEY, enabled ? "true" : "false");
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+/**
+ * Use the on-device standalone engine automatically on Android APK when no
+ * custom remote backend server URL has been configured, or when explicitly enabled.
+ */
+export function shouldUseLocalEngine(): boolean {
+  if (getServerBaseUrl().length > 0) return false;
+  try {
+    const flag = window.localStorage.getItem(STANDALONE_KEY);
+    if (flag === "true") return true;
+    if (flag === "false") return false;
+  } catch {
+    // Ignore storage errors.
+  }
+  return isCapacitorNative();
+}

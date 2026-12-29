@@ -23,11 +23,13 @@ import type {
   UniverseAddRequest,
   Watchlist,
 } from "../types/contracts";
-import { resolveApiUrl } from "./serverConfig";
+import { localEngine } from "./localEngine";
+import { resolveApiUrl, shouldUseLocalEngine } from "./serverConfig";
 
 export const PAPER_EXPORT_CSV_URL = "/api/paper/export.csv";
 
 export function getPaperExportCsvUrl(): string {
+  if (shouldUseLocalEngine()) return localEngine.getPaperCsvUrl();
   return resolveApiUrl(PAPER_EXPORT_CSV_URL);
 }
 
@@ -191,16 +193,29 @@ function unwrapArray<T>(data: T[] | Record<string, unknown>, key: string): T[] {
 
 export const api = {
   // Health & Bootstrap
-  getHealth(signal?: AbortSignal): Promise<HealthResponse> {
+  async getHealth(signal?: AbortSignal): Promise<HealthResponse> {
+    if (shouldUseLocalEngine()) {
+      const s = localEngine.getSystemStatus();
+      return {
+        status: "ok",
+        uptime_sec: s.uptime_sec,
+        db_ok: true,
+        ws_clients: 1,
+        market_session: s.market_clock.market_state,
+        data_source: s.active_source,
+      };
+    }
     return request<HealthResponse>("/api/health", { signal });
   },
 
-  getSnapshot(signal?: AbortSignal): Promise<MarketSnapshot> {
+  async getSnapshot(signal?: AbortSignal): Promise<MarketSnapshot> {
+    if (shouldUseLocalEngine()) return localEngine.getSnapshot();
     return request<MarketSnapshot>("/api/snapshot", { signal });
   },
 
   // Market Endpoints
   async getQuotes(exchange: Exchange = "NSE", symbols?: string[], signal?: AbortSignal): Promise<QuotesResponse> {
+    if (shouldUseLocalEngine()) return localEngine.getQuotes(exchange, symbols);
     const data = await request<Quote[] | QuotesResponse>(
       `/api/quotes${qs({ exchange, symbols: symbols && symbols.length > 0 ? symbols.join(",") : undefined })}`,
       { signal },
@@ -212,17 +227,19 @@ export const api = {
     };
   },
 
-  getQuoteDetail(symbol: string, exchange: Exchange = "NSE", signal?: AbortSignal): Promise<QuoteDetail> {
+  async getQuoteDetail(symbol: string, exchange: Exchange = "NSE", signal?: AbortSignal): Promise<QuoteDetail> {
+    if (shouldUseLocalEngine()) return localEngine.getQuoteDetail(symbol, exchange);
     return request<QuoteDetail>(`/api/quote-detail${qs({ symbol, exchange })}`, { signal });
   },
 
-  getCandles(
+  async getCandles(
     symbol: string,
     exchange: Exchange = "NSE",
     tf = "5m",
     limit = 300,
     signal?: AbortSignal,
   ): Promise<CandleResponse> {
+    if (shouldUseLocalEngine()) return localEngine.getCandles(symbol, exchange, tf, limit);
     return request<CandleResponse>(`/api/candles${qs({ symbol, exchange, tf, limit })}`, { signal });
   },
 
@@ -230,6 +247,7 @@ export const api = {
     params: { exchange?: Exchange; filter?: string; sort?: string; dir?: "asc" | "desc" } = {},
     signal?: AbortSignal,
   ): Promise<ScannerRow[]> {
+    if (shouldUseLocalEngine()) return localEngine.getScanner(params);
     const data = await request<ScannerRow[] | ScannerResponse>(
       `/api/scanner${qs({
         exchange: params.exchange ?? "NSE",
@@ -243,6 +261,7 @@ export const api = {
   },
 
   async getSignals(status = "ALL", limit = 50, signal?: AbortSignal): Promise<SignalsResponse> {
+    if (shouldUseLocalEngine()) return localEngine.getSignals(status, limit);
     const data = await request<SignalRecord[] | SignalsResponse>(
       `/api/signals${qs({ status, limit })}`,
       { signal },
@@ -270,35 +289,47 @@ export const api = {
   },
 
   async getSpreads(signal?: AbortSignal): Promise<SpreadRow[]> {
+    if (shouldUseLocalEngine()) return localEngine.getSpreads();
     const data = await request<SpreadRow[] | SpreadsResponse>("/api/spreads", { signal });
     return unwrapArray<SpreadRow>(data as SpreadRow[] | Record<string, unknown>, "spreads");
   },
 
   // Watchlists
   async getWatchlists(signal?: AbortSignal): Promise<Watchlist[]> {
+    if (shouldUseLocalEngine()) return localEngine.getWatchlists();
     const data = await request<Watchlist[] | Record<string, unknown>>("/api/watchlists", { signal });
     return unwrapArray<Watchlist>(data, "watchlists");
   },
 
-  createWatchlist(name: string): Promise<Watchlist> {
+  async createWatchlist(name: string): Promise<Watchlist> {
+    if (shouldUseLocalEngine()) return localEngine.createWatchlist(name);
     return request<Watchlist>("/api/watchlists", {
       method: "POST",
       body: JSON.stringify({ name }),
     });
   },
 
-  deleteWatchlist(id: number): Promise<void> {
+  async deleteWatchlist(id: number): Promise<void> {
+    if (shouldUseLocalEngine()) {
+      localEngine.deleteWatchlist(id);
+      return;
+    }
     return request<void>(`/api/watchlists/${id}`, { method: "DELETE" });
   },
 
-  addWatchlistItem(watchlistId: number, symbol: string, exchange: Exchange = "NSE"): Promise<Watchlist> {
+  async addWatchlistItem(watchlistId: number, symbol: string, exchange: Exchange = "NSE"): Promise<Watchlist> {
+    if (shouldUseLocalEngine()) return localEngine.addWatchlistItem(watchlistId, symbol, exchange);
     return request<Watchlist>(`/api/watchlists/${watchlistId}/items`, {
       method: "POST",
       body: JSON.stringify({ symbol, exchange }),
     });
   },
 
-  removeWatchlistItem(watchlistId: number, symbol: string, exchange?: Exchange): Promise<void> {
+  async removeWatchlistItem(watchlistId: number, symbol: string, exchange?: Exchange): Promise<void> {
+    if (shouldUseLocalEngine()) {
+      localEngine.removeWatchlistItem(watchlistId, symbol, exchange);
+      return;
+    }
     return request<void>(
       `/api/watchlists/${watchlistId}/items/${encodeURIComponent(symbol)}${qs({ exchange })}`,
       { method: "DELETE" },
@@ -307,32 +338,40 @@ export const api = {
 
   // Alerts
   async getAlertRules(signal?: AbortSignal): Promise<AlertRule[]> {
+    if (shouldUseLocalEngine()) return localEngine.getAlertRules();
     const data = await request<AlertRule[] | Record<string, unknown>>("/api/alerts/rules", { signal });
     return unwrapArray<AlertRule>(data, "rules");
   },
 
-  createAlertRule(rule: Omit<AlertRule, "id" | "last_triggered_at_ms" | "created_at_ms">): Promise<AlertRule> {
+  async createAlertRule(rule: Omit<AlertRule, "id" | "last_triggered_at_ms" | "created_at_ms">): Promise<AlertRule> {
+    if (shouldUseLocalEngine()) return localEngine.createAlertRule(rule);
     return request<AlertRule>("/api/alerts/rules", {
       method: "POST",
       body: JSON.stringify(rule),
     });
   },
 
-  updateAlertRule(
+  async updateAlertRule(
     id: number,
     patch: Partial<Pick<AlertRule, "enabled" | "threshold" | "operator" | "metric" | "cooldown_sec" | "notes">>,
   ): Promise<AlertRule> {
+    if (shouldUseLocalEngine()) return localEngine.updateAlertRule(id, patch);
     return request<AlertRule>(`/api/alerts/rules/${id}`, {
       method: "PATCH",
       body: JSON.stringify(patch),
     });
   },
 
-  deleteAlertRule(id: number): Promise<void> {
+  async deleteAlertRule(id: number): Promise<void> {
+    if (shouldUseLocalEngine()) {
+      localEngine.deleteAlertRule(id);
+      return;
+    }
     return request<void>(`/api/alerts/rules/${id}`, { method: "DELETE" });
   },
 
   async getAlertLog(limit = 50, signal?: AbortSignal): Promise<TriggeredAlert[]> {
+    if (shouldUseLocalEngine()) return localEngine.getAlertLog(limit);
     const data = await request<TriggeredAlert[] | Record<string, unknown>>(
       `/api/alerts/log${qs({ limit })}`,
       { signal },
@@ -340,12 +379,14 @@ export const api = {
     return unwrapArray<TriggeredAlert>(data, "alerts");
   },
 
-  ackAlert(id: number): Promise<TriggeredAlert> {
+  async ackAlert(id: number): Promise<TriggeredAlert> {
+    if (shouldUseLocalEngine()) return localEngine.ackAlert(id);
     return request<TriggeredAlert>(`/api/alerts/log/${id}/ack`, { method: "POST" });
   },
 
   // Risk & Indian Charges Calculator
-  calculateCharges(payload: ChargeCalcRequest, signal?: AbortSignal): Promise<ChargeCalcResponse> {
+  async calculateCharges(payload: ChargeCalcRequest, signal?: AbortSignal): Promise<ChargeCalcResponse> {
+    if (shouldUseLocalEngine()) return localEngine.calculateCharges(payload);
     return request<ChargeCalcResponse>("/api/calculator/charges", {
       method: "POST",
       body: JSON.stringify(payload),
@@ -354,47 +395,55 @@ export const api = {
   },
 
   // Paper Trading
-  getPaperSummary(signal?: AbortSignal): Promise<PaperSummary> {
+  async getPaperSummary(signal?: AbortSignal): Promise<PaperSummary> {
+    if (shouldUseLocalEngine()) return localEngine.getPaperSummary();
     return request<PaperSummary>("/api/paper/summary", { signal });
   },
 
-  placePaperOrder(payload: PaperOrderRequest): Promise<PaperPosition> {
+  async placePaperOrder(payload: PaperOrderRequest): Promise<PaperPosition> {
+    if (shouldUseLocalEngine()) return localEngine.placePaperOrder(payload);
     return request<PaperPosition>("/api/paper/orders", {
       method: "POST",
       body: JSON.stringify(payload),
     });
   },
 
-  closePaperPosition(id: number): Promise<PaperPosition> {
+  async closePaperPosition(id: number): Promise<PaperPosition> {
+    if (shouldUseLocalEngine()) return localEngine.closePaperPosition(id);
     return request<PaperPosition>(`/api/paper/positions/${id}/close`, {
       method: "POST",
     });
   },
 
   // System Controls & Settings
-  getSystemStatus(signal?: AbortSignal): Promise<SystemStatus> {
+  async getSystemStatus(signal?: AbortSignal): Promise<SystemStatus> {
+    if (shouldUseLocalEngine()) return localEngine.getSystemStatus();
     return request<SystemStatus>("/api/system/status", { signal });
   },
 
-  setFeedMode(mode: FeedMode): Promise<SystemStatus> {
+  async setFeedMode(mode: FeedMode): Promise<SystemStatus> {
+    if (shouldUseLocalEngine()) return localEngine.setFeedMode(mode);
     return request<SystemStatus>("/api/system/mode", {
       method: "POST",
       body: JSON.stringify({ mode }),
     });
   },
 
-  controlReplay(payload: ReplayControlRequest): Promise<SystemStatus> {
+  async controlReplay(payload: ReplayControlRequest): Promise<SystemStatus> {
+    if (shouldUseLocalEngine()) return localEngine.controlReplay(payload);
     return request<SystemStatus>("/api/system/replay", {
       method: "POST",
       body: JSON.stringify(payload),
     });
   },
 
-  forceRefresh(): Promise<SystemStatus> {
+  async forceRefresh(): Promise<SystemStatus> {
+    if (shouldUseLocalEngine()) return localEngine.forceRefresh();
     return request<SystemStatus>("/api/system/refresh", { method: "POST" });
   },
 
   async getUniverse(signal?: AbortSignal): Promise<InstrumentInfo[]> {
+    if (shouldUseLocalEngine()) return localEngine.getUniverse();
     const data = await request<InstrumentInfo[] | Record<string, unknown>>(
       "/api/system/universe",
       { signal },
@@ -402,24 +451,31 @@ export const api = {
     return unwrapArray<InstrumentInfo>(data, "symbols");
   },
 
-  addUniverseSymbol(payload: UniverseAddRequest): Promise<InstrumentInfo> {
+  async addUniverseSymbol(payload: UniverseAddRequest): Promise<InstrumentInfo> {
+    if (shouldUseLocalEngine()) return localEngine.addUniverseSymbol(payload);
     return request<InstrumentInfo>("/api/system/universe", {
       method: "POST",
       body: JSON.stringify(payload),
     });
   },
 
-  removeUniverseSymbol(symbol: string): Promise<void> {
+  async removeUniverseSymbol(symbol: string): Promise<void> {
+    if (shouldUseLocalEngine()) {
+      localEngine.removeUniverseSymbol(symbol);
+      return;
+    }
     return request<void>(`/api/system/universe/${encodeURIComponent(symbol)}`, {
       method: "DELETE",
     });
   },
 
-  getSettings(signal?: AbortSignal): Promise<AppSettings> {
+  async getSettings(signal?: AbortSignal): Promise<AppSettings> {
+    if (shouldUseLocalEngine()) return localEngine.getSettings();
     return request<AppSettings>("/api/system/settings", { signal });
   },
 
-  updateSettings(patch: Partial<AppSettings>): Promise<AppSettings> {
+  async updateSettings(patch: Partial<AppSettings>): Promise<AppSettings> {
+    if (shouldUseLocalEngine()) return localEngine.updateSettings(patch);
     return request<AppSettings>("/api/system/settings", {
       method: "PATCH",
       body: JSON.stringify(patch),

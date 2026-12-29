@@ -23,7 +23,13 @@ import type {
 } from "../types/contracts";
 import { api } from "../lib/api";
 import { formatIstTime } from "../lib/format";
-import { getServerBaseUrl, isCapacitorNative, setServerBaseUrl } from "../lib/serverConfig";
+import {
+  getServerBaseUrl,
+  isCapacitorNative,
+  setServerBaseUrl,
+  setStandaloneOverride,
+  shouldUseLocalEngine,
+} from "../lib/serverConfig";
 
 export interface SettingsViewProps {
   status: SystemStatus | null;
@@ -734,59 +740,116 @@ export function SettingsView({
       )}
 
       {/* Mobile / Remote Backend Server Connection */}
-      <section className="terminal-panel p-4 space-y-2.5">
+      <section className="terminal-panel p-4 space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div>
             <h2 className="text-sm font-semibold text-[#e5e7eb]">
-              Backend Server URL {isCapacitorNative() ? "(Android App)" : "(Optional)"}
+              Execution Mode &amp; Backend Server URL {isCapacitorNative() ? "(Android App)" : ""}
             </h2>
             <p className="text-[11px] text-[#94a3b8]">
-              Leave blank on web for same-origin mode. On the Android APK, enter your running
-              InPulse FastAPI backend URL (e.g. <span className="num text-[#e5e7eb]">http://192.168.1.50:8000</span> or{" "}
-              <span className="num text-[#e5e7eb]">https://your-host</span>).
+              {shouldUseLocalEngine()
+                ? "Running On-Device Standalone Engine (live Yahoo .NS/.BO via native CapacitorHttp + on-device TA/signals/charges — no server required). Optionally enter a FastAPI backend URL below for full NSE depth & FII/DII."
+                : "Connected to backend server. Leave blank on Android to use the built-in On-Device Standalone Engine automatically."}
             </p>
           </div>
+          <span
+            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+              shouldUseLocalEngine()
+                ? "bg-emerald-500/15 border-emerald-400/40 text-emerald-300"
+                : "bg-sky-500/15 border-sky-400/40 text-sky-300"
+            }`}
+          >
+            {shouldUseLocalEngine() ? "ON-DEVICE STANDALONE" : "BACKEND SERVER"}
+          </span>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <input
             type="url"
             value={serverUrl}
             onChange={(e) => setServerUrl(e.target.value)}
-            placeholder="Same-origin (default) or https://your-inpulse-server"
+            placeholder="Blank = On-Device Standalone (APK) / Same-Origin (Web)"
             className="flex-1 min-w-[220px] px-2.5 py-1.5 rounded-md border border-[#2c384b] bg-[#0b0e14] text-xs text-[#e5e7eb]"
           />
           <button
             type="button"
             onClick={() => {
               const saved = setServerBaseUrl(serverUrl);
+              setStandaloneOverride(saved ? false : null);
               setServerUrl(saved);
               onNotify(
-                "Backend URL updated",
-                saved ? `Reloading against ${saved}` : "Reset to same-origin mode. Reloading…",
+                "Connection updated",
+                saved ? `Reloading against ${saved}` : "Reset to default mode. Reloading…",
                 "success",
               );
-              window.setTimeout(() => window.location.reload(), 400);
+              window.setTimeout(() => window.location.reload(), 350);
             }}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-sky-500/20 border border-sky-400/40 text-xs font-medium text-sky-200 hover:bg-sky-500/30"
           >
             <Save className="w-3.5 h-3.5" aria-hidden="true" />
             Save &amp; Reload
           </button>
-          {serverUrl && (
-            <button
-              type="button"
-              onClick={() => {
-                setServerBaseUrl("");
-                setServerUrl("");
-                onNotify("Backend URL cleared", "Reset to same-origin mode. Reloading…", "info");
-                window.setTimeout(() => window.location.reload(), 400);
-              }}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-[#2c384b] bg-[#0b0e14] text-xs text-[#94a3b8] hover:text-[#e5e7eb]"
-            >
-              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-              Reset
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => {
+              setServerBaseUrl("");
+              setServerUrl("");
+              setStandaloneOverride(true);
+              onNotify("On-Device Mode enabled", "Switching to standalone engine…", "info");
+              window.setTimeout(() => window.location.reload(), 350);
+            }}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-emerald-500/40 bg-emerald-500/10 text-xs text-emerald-300 hover:bg-emerald-500/20"
+          >
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+            Use On-Device Mode
+          </button>
+        </div>
+
+        {/* Researched 2026 Broker API Comparison */}
+        <div className="pt-2 border-t border-[#1f2937] space-y-2">
+          <div className="text-[11px] font-semibold text-[#e5e7eb]">
+            Researched Real-Time NSE/BSE Data APIs (Dec 2026) — Upgrade Path for Tick-by-Tick Feeds
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-[11px] border-collapse">
+              <thead>
+                <tr className="text-left text-[#94a3b8] border-b border-[#1f2937]">
+                  <th className="py-1.5 pr-3 font-medium">Provider</th>
+                  <th className="py-1.5 pr-3 font-medium">Data API Cost</th>
+                  <th className="py-1.5 pr-3 font-medium">Highlights</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#1f2937]/60 text-[#e5e7eb]">
+                <tr>
+                  <td className="py-1.5 pr-3 font-medium text-emerald-300">Angel One SmartAPI</td>
+                  <td className="py-1.5 pr-3 num text-emerald-300">Free</td>
+                  <td className="py-1.5 pr-3 text-[#94a3b8]">Live WebSocket + historical NSE equity/NFO candles (account required)</td>
+                </tr>
+                <tr>
+                  <td className="py-1.5 pr-3 font-medium text-emerald-300">Upstox Developer API</td>
+                  <td className="py-1.5 pr-3 num text-emerald-300">Free</td>
+                  <td className="py-1.5 pr-3 text-[#94a3b8]">Real-time market data WebSocket + order APIs with zero subscription</td>
+                </tr>
+                <tr>
+                  <td className="py-1.5 pr-3 font-medium text-emerald-300">FYERS API (Standard)</td>
+                  <td className="py-1.5 pr-3 num text-emerald-300">Free</td>
+                  <td className="py-1.5 pr-3 text-[#94a3b8]">1y intraday &amp; 5y daily history, 50 symbols/quote for clients</td>
+                </tr>
+                <tr>
+                  <td className="py-1.5 pr-3 font-medium">DhanHQ Data API</td>
+                  <td className="py-1.5 pr-3 num">₹499 + GST/mo</td>
+                  <td className="py-1.5 pr-3 text-[#94a3b8]">20-level depth, option chain &amp; 5y intraday history</td>
+                </tr>
+                <tr>
+                  <td className="py-1.5 pr-3 font-medium">Zerodha Kite Connect</td>
+                  <td className="py-1.5 pr-3 num">₹500/mo</td>
+                  <td className="py-1.5 pr-3 text-[#94a3b8]">Mature WebSocket + historical candle ecosystem</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="text-[10px] text-[#94a3b8]">
+            NSE does not publish a free developer API; under SEBI&apos;s 2026 retail algo rules, API order placement requires daily login and a registered static IP.
+          </p>
         </div>
       </section>
 

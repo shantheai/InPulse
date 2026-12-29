@@ -6,7 +6,7 @@ import type {
   WSEventType,
 } from "../types/contracts";
 import { api } from "./api";
-import { resolveWsUrl } from "./serverConfig";
+import { resolveWsUrl, shouldUseLocalEngine } from "./serverConfig";
 
 export type ConnectionState = "connecting" | "connected" | "reconnecting" | "polling" | "disconnected";
 
@@ -100,6 +100,22 @@ export class MarketWSClient {
 
   start(): void {
     if (this.destroyed) return;
+    if (shouldUseLocalEngine()) {
+      this.setState("polling");
+      if (this.pollTimer !== null) window.clearInterval(this.pollTimer);
+      this.pollTimer = window.setInterval(() => {
+        if (this.destroyed) return;
+        api
+          .getSnapshot()
+          .then((snap) => {
+            if (!this.destroyed) this.callbacks.onSnapshotFallback(snap);
+          })
+          .catch(() => {
+            // Keep last snapshot displayed on transient mobile network blip.
+          });
+      }, 8000);
+      return;
+    }
     this.connect();
   }
 

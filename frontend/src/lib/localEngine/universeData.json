@@ -1,0 +1,591 @@
+[
+  {
+    "symbol": "HDFCBANK",
+    "bse_code": "500180",
+    "company_name": "HDFC Bank Ltd.",
+    "sector": "Banking (Private)",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "HDFCBANK.NS",
+    "yahoo_bse": "HDFCBANK.BO"
+  },
+  {
+    "symbol": "ICICIBANK",
+    "bse_code": "532174",
+    "company_name": "ICICI Bank Ltd.",
+    "sector": "Banking (Private)",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "ICICIBANK.NS",
+    "yahoo_bse": "ICICIBANK.BO"
+  },
+  {
+    "symbol": "KOTAKBANK",
+    "bse_code": "500247",
+    "company_name": "Kotak Mahindra Bank Ltd.",
+    "sector": "Banking (Private)",
+    "isin": "INE237A01028",
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "KOTAKBANK.NS",
+    "yahoo_bse": "KOTAKBANK.BO"
+  },
+  {
+    "symbol": "AXISBANK",
+    "bse_code": "532215",
+    "company_name": "Axis Bank Ltd.",
+    "sector": "Banking (Private)",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "AXISBANK.NS",
+    "yahoo_bse": "AXISBANK.BO"
+  },
+  {
+    "symbol": "SBIN",
+    "bse_code": "500112",
+    "company_name": "State Bank of India",
+    "sector": "Banking (PSU)",
+    "isin": "INE062A01020",
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "SBIN.NS",
+    "yahoo_bse": "SBIN.BO"
+  },
+  {
+    "symbol": "BAJFINANCE",
+    "bse_code": "500034",
+    "company_name": "Bajaj Finance Ltd.",
+    "sector": "Financial Services / NBFC",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "BAJFINANCE.NS",
+    "yahoo_bse": "BAJFINANCE.BO"
+  },
+  {
+    "symbol": "BAJAJFINSV",
+    "bse_code": "532978",
+    "company_name": "Bajaj Finserv Ltd.",
+    "sector": "Financial Services / NBFC",
+    "isin": "INE918I01026",
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "BAJAJFINSV.NS",
+    "yahoo_bse": "BAJAJFINSV.BO"
+  },
+  {
+    "symbol": "SHRIRAMFIN",
+    "bse_code": "511218",
+    "company_name": "Shriram Finance Ltd.",
+    "sector": "Financial Services / NBFC",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50"
+    ],
+    "yahoo_nse": "SHRIRAMFIN.NS",
+    "yahoo_bse": "SHRIRAMFIN.BO"
+  },
+  {
+    "symbol": "JIOFIN",
+    "bse_code": "543940",
+    "company_name": "Jio Financial Services Ltd.",
+    "sector": "Financial Services / NBFC",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50"
+    ],
+    "yahoo_nse": "JIOFIN.NS",
+    "yahoo_bse": "JIOFIN.BO"
+  },
+  {
+    "symbol": "RELIANCE",
+    "bse_code": "500325",
+    "company_name": "Reliance Industries Ltd.",
+    "sector": "Energy / Oil & Gas",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "RELIANCE.NS",
+    "yahoo_bse": "RELIANCE.BO"
+  },
+  {
+    "symbol": "ONGC",
+    "bse_code": "500312",
+    "company_name": "Oil & Natural Gas Corp Ltd.",
+    "sector": "Energy / Oil & Gas",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50"
+    ],
+    "yahoo_nse": "ONGC.NS",
+    "yahoo_bse": "ONGC.BO"
+  },
+  {
+    "symbol": "NTPC",
+    "bse_code": "532555",
+    "company_name": "NTPC Ltd.",
+    "sector": "Power / Utilities",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "NTPC.NS",
+    "yahoo_bse": "NTPC.BO"
+  },
+  {
+    "symbol": "POWERGRID",
+    "bse_code": "532898",
+    "company_name": "Power Grid Corp of India Ltd.",
+    "sector": "Power / Utilities",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "POWERGRID.NS",
+    "yahoo_bse": "POWERGRID.BO"
+  },
+  {
+    "symbol": "COALINDIA",
+    "bse_code": "533278",
+    "company_name": "Coal India Ltd.",
+    "sector": "Metals & Mining / Energy",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50"
+    ],
+    "yahoo_nse": "COALINDIA.NS",
+    "yahoo_bse": "COALINDIA.BO"
+  },
+  {
+    "symbol": "TCS",
+    "bse_code": "532540",
+    "company_name": "Tata Consultancy Services Ltd.",
+    "sector": "IT",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "TCS.NS",
+    "yahoo_bse": "TCS.BO"
+  },
+  {
+    "symbol": "INFY",
+    "bse_code": "500209",
+    "company_name": "Infosys Ltd.",
+    "sector": "IT",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "INFY.NS",
+    "yahoo_bse": "INFY.BO"
+  },
+  {
+    "symbol": "HCLTECH",
+    "bse_code": "532281",
+    "company_name": "HCL Technologies Ltd.",
+    "sector": "IT",
+    "isin": "INE860A01027",
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "HCLTECH.NS",
+    "yahoo_bse": "HCLTECH.BO"
+  },
+  {
+    "symbol": "WIPRO",
+    "bse_code": "507685",
+    "company_name": "Wipro Ltd.",
+    "sector": "IT",
+    "isin": "INE075A01022",
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50"
+    ],
+    "yahoo_nse": "WIPRO.NS",
+    "yahoo_bse": "WIPRO.BO"
+  },
+  {
+    "symbol": "TECHM",
+    "bse_code": "532755",
+    "company_name": "Tech Mahindra Ltd.",
+    "sector": "IT",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "TECHM.NS",
+    "yahoo_bse": "TECHM.BO"
+  },
+  {
+    "symbol": "BHARTIARTL",
+    "bse_code": "532454",
+    "company_name": "Bharti Airtel Ltd.",
+    "sector": "Telecom",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "BHARTIARTL.NS",
+    "yahoo_bse": "BHARTIARTL.BO"
+  },
+  {
+    "symbol": "ITC",
+    "bse_code": "500875",
+    "company_name": "ITC Ltd.",
+    "sector": "FMCG",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "ITC.NS",
+    "yahoo_bse": "ITC.BO"
+  },
+  {
+    "symbol": "HINDUNILVR",
+    "bse_code": "500696",
+    "company_name": "Hindustan Unilever Ltd.",
+    "sector": "FMCG",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "HINDUNILVR.NS",
+    "yahoo_bse": "HINDUNILVR.BO"
+  },
+  {
+    "symbol": "NESTLEIND",
+    "bse_code": "500790",
+    "company_name": "Nestle India Ltd.",
+    "sector": "FMCG",
+    "isin": "INE239A01024",
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "NESTLEIND.NS",
+    "yahoo_bse": "NESTLEIND.BO"
+  },
+  {
+    "symbol": "LT",
+    "bse_code": "500510",
+    "company_name": "Larsen & Toubro Ltd.",
+    "sector": "Capital Goods / Infra",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "LT.NS",
+    "yahoo_bse": "LT.BO"
+  },
+  {
+    "symbol": "BEL",
+    "bse_code": "500049",
+    "company_name": "Bharat Electronics Ltd.",
+    "sector": "Capital Goods / Defence",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "BEL.NS",
+    "yahoo_bse": "BEL.BO"
+  },
+  {
+    "symbol": "TMPV",
+    "bse_code": "500570",
+    "company_name": "Tata Motors Passenger Vehicles",
+    "sector": "Auto",
+    "isin": "INE155A01022",
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50"
+    ],
+    "yahoo_nse": "TMPV.NS",
+    "yahoo_bse": "TMPV.BO",
+    "alias_from": "TATAMOTORS"
+  },
+  {
+    "symbol": "TMCV",
+    "bse_code": "544569",
+    "company_name": "Tata Motors Ltd. (CV)",
+    "sector": "Auto (Commercial)",
+    "isin": "INE1TAE01010",
+    "is_fno": false,
+    "indices": [
+      "NIFTY 200"
+    ],
+    "yahoo_nse": "TMCV.NS",
+    "yahoo_bse": "TMCV.BO"
+  },
+  {
+    "symbol": "MARUTI",
+    "bse_code": "532500",
+    "company_name": "Maruti Suzuki India Ltd.",
+    "sector": "Auto",
+    "isin": "INE585B01010",
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "MARUTI.NS",
+    "yahoo_bse": "MARUTI.BO"
+  },
+  {
+    "symbol": "M&M",
+    "bse_code": "500520",
+    "company_name": "Mahindra & Mahindra Ltd.",
+    "sector": "Auto",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "M&M.NS",
+    "yahoo_bse": "M&M.BO"
+  },
+  {
+    "symbol": "BAJAJ-AUTO",
+    "bse_code": "532977",
+    "company_name": "Bajaj Auto Ltd.",
+    "sector": "Auto",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50"
+    ],
+    "yahoo_nse": "BAJAJ-AUTO.NS",
+    "yahoo_bse": "BAJAJ-AUTO.BO"
+  },
+  {
+    "symbol": "SUNPHARMA",
+    "bse_code": "524715",
+    "company_name": "Sun Pharma Industries Ltd.",
+    "sector": "Pharma & Healthcare",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "SUNPHARMA.NS",
+    "yahoo_bse": "SUNPHARMA.BO"
+  },
+  {
+    "symbol": "CIPLA",
+    "bse_code": "500087",
+    "company_name": "Cipla Ltd.",
+    "sector": "Pharma & Healthcare",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50"
+    ],
+    "yahoo_nse": "CIPLA.NS",
+    "yahoo_bse": "CIPLA.BO"
+  },
+  {
+    "symbol": "DRREDDY",
+    "bse_code": "500124",
+    "company_name": "Dr. Reddy's Laboratories Ltd.",
+    "sector": "Pharma & Healthcare",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50"
+    ],
+    "yahoo_nse": "DRREDDY.NS",
+    "yahoo_bse": "DRREDDY.BO"
+  },
+  {
+    "symbol": "TATASTEEL",
+    "bse_code": "500470",
+    "company_name": "Tata Steel Ltd.",
+    "sector": "Metals & Mining",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "TATASTEEL.NS",
+    "yahoo_bse": "TATASTEEL.BO"
+  },
+  {
+    "symbol": "HINDALCO",
+    "bse_code": "500440",
+    "company_name": "Hindalco Industries Ltd.",
+    "sector": "Metals & Mining",
+    "isin": "INE038A01020",
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50"
+    ],
+    "yahoo_nse": "HINDALCO.NS",
+    "yahoo_bse": "HINDALCO.BO"
+  },
+  {
+    "symbol": "JSWSTEEL",
+    "bse_code": "500228",
+    "company_name": "JSW Steel Ltd.",
+    "sector": "Metals & Mining",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50"
+    ],
+    "yahoo_nse": "JSWSTEEL.NS",
+    "yahoo_bse": "JSWSTEEL.BO"
+  },
+  {
+    "symbol": "ADANIENT",
+    "bse_code": "512599",
+    "company_name": "Adani Enterprises Ltd.",
+    "sector": "Metals & Diversified",
+    "isin": "INE423A01024",
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50"
+    ],
+    "yahoo_nse": "ADANIENT.NS",
+    "yahoo_bse": "ADANIENT.BO"
+  },
+  {
+    "symbol": "ADANIPORTS",
+    "bse_code": "532921",
+    "company_name": "Adani Ports & SEZ Ltd.",
+    "sector": "Infrastructure / Ports",
+    "isin": "INE742F01042",
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50"
+    ],
+    "yahoo_nse": "ADANIPORTS.NS",
+    "yahoo_bse": "ADANIPORTS.BO"
+  },
+  {
+    "symbol": "ULTRACEMCO",
+    "bse_code": "532538",
+    "company_name": "UltraTech Cement Ltd.",
+    "sector": "Cement",
+    "isin": "INE481G01011",
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "ULTRACEMCO.NS",
+    "yahoo_bse": "ULTRACEMCO.BO"
+  },
+  {
+    "symbol": "ASIANPAINT",
+    "bse_code": "500820",
+    "company_name": "Asian Paints Ltd.",
+    "sector": "Consumer Durables",
+    "isin": "INE021A01026",
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "ASIANPAINT.NS",
+    "yahoo_bse": "ASIANPAINT.BO"
+  },
+  {
+    "symbol": "TITAN",
+    "bse_code": "500114",
+    "company_name": "Titan Company Ltd.",
+    "sector": "Consumer Durables",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "TITAN.NS",
+    "yahoo_bse": "TITAN.BO"
+  },
+  {
+    "symbol": "ETERNAL",
+    "bse_code": "543320",
+    "company_name": "Eternal Ltd.",
+    "sector": "Consumer / Retailing",
+    "isin": null,
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "ETERNAL.NS",
+    "yahoo_bse": "ETERNAL.BO"
+  },
+  {
+    "symbol": "INDIGO",
+    "bse_code": "539448",
+    "company_name": "InterGlobe Aviation Ltd.",
+    "sector": "Aviation / Services",
+    "isin": "INE646L01027",
+    "is_fno": true,
+    "indices": [
+      "NIFTY 50",
+      "SENSEX"
+    ],
+    "yahoo_nse": "INDIGO.NS",
+    "yahoo_bse": "INDIGO.BO"
+  }
+]

@@ -18,6 +18,7 @@ import type {
   WSEnvelope,
 } from "./types/contracts";
 import { api } from "./lib/api";
+import { setServerBaseUrl, setStandaloneOverride } from "./lib/serverConfig";
 import { MarketWSClient, type ConnectionState } from "./lib/wsClient";
 import { Shell, type ViewId } from "./components/Shell";
 import { SearchModal } from "./components/SearchModal";
@@ -646,14 +647,27 @@ export function App() {
             <AlertTriangle className="w-8 h-8 text-amber-400 mx-auto" aria-hidden="true" />
             <h1 className="text-base font-bold text-[#e5e7eb]">Backend Connection Unavailable</h1>
             <p className="text-xs text-[#94a3b8] leading-relaxed">{bootError}</p>
-            <button
-              type="button"
-              onClick={loadBootstrap}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-[#0b0e14] font-bold text-xs cursor-pointer"
-            >
-              <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-              Retry Connection
-            </button>
+            <div className="flex items-center justify-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={loadBootstrap}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-[#0b0e14] font-bold text-xs cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                Retry Connection
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setServerBaseUrl("");
+                  setStandaloneOverride(true);
+                  window.location.reload();
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-500/20 border border-emerald-400/40 hover:bg-emerald-500/30 text-emerald-200 font-bold text-xs cursor-pointer"
+              >
+                Use On-Device Mode
+              </button>
+            </div>
           </div>
         ) : !snapshot ? (
           <div className="terminal-panel p-10 text-center space-y-2 mt-6">
