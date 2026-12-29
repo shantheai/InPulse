@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">InPulse</string>
+    <string name="title_activity_main">InPulse</string>
+    <string name="package_name">com.inpulse.terminal</string>
+    <string name="custom_url_scheme">com.inpulse.terminal</string>
+</resources>
