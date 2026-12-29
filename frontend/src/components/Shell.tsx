@@ -74,10 +74,10 @@ export function Shell({
       />
 
       <div className="flex-1 flex min-w-0">
-        {/* Left Navigation Rail */}
+        {/* Desktop / Tablet Left Navigation Rail */}
         <aside
           aria-label="Primary terminal navigation"
-          className="w-[58px] lg:w-[68px] shrink-0 border-r border-[#1f2937] bg-[#0d1118] flex flex-col items-center py-2.5 gap-1.5"
+          className="hidden md:flex w-[58px] lg:w-[68px] shrink-0 border-r border-[#1f2937] bg-[#0d1118] flex-col items-center py-2.5 gap-1.5"
         >
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -114,14 +114,14 @@ export function Shell({
           })}
         </aside>
 
-        {/* Main Workspace */}
-        <main className="flex-1 min-w-0 p-3 lg:p-4 overflow-x-clip">
+        {/* Main Workspace — extra bottom padding on mobile clears fixed bottom nav */}
+        <main className="flex-1 min-w-0 p-2.5 sm:p-3 lg:p-4 pb-20 md:pb-4 overflow-x-clip">
           {children}
         </main>
       </div>
 
       {/* Persistent Regulatory Disclaimer Footer */}
-      <footer className="border-t border-[#1f2937] bg-[#0d1118] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#94a3b8]">
+      <footer className="hidden md:flex border-t border-[#1f2937] bg-[#0d1118] px-4 py-2 flex-wrap items-center justify-between gap-2 text-[11px] text-[#94a3b8]">
         <p className="leading-snug">
           <strong className="text-[#e5e7eb] font-semibold">Disclaimer:</strong>{" "}
           Educational &amp; analytical insights only — not SEBI-registered investment advice.
@@ -142,6 +142,43 @@ export function Shell({
           </span>
         </div>
       </footer>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <nav
+        aria-label="Mobile navigation"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#1f2937] bg-[#0b0e14]/98 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
+      >
+        <div className="grid grid-cols-5 h-14 px-1">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = activeView === item.id;
+            const badge =
+              item.id === "risk" ? unackedAlertCount + openPositionCount : 0;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onSelectView(item.id)}
+                aria-current={active ? "page" : undefined}
+                aria-label={item.label}
+                className={`relative flex flex-col items-center justify-center gap-0.5 rounded-lg mx-0.5 my-1 transition-colors cursor-pointer ${
+                  active
+                    ? "text-sky-300 bg-sky-500/12"
+                    : "text-[#94a3b8] active:bg-[#161d2a]"
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="text-[10px] font-medium leading-none">{item.shortLabel}</span>
+                {badge > 0 && (
+                  <span className="num absolute top-1 right-2.5 min-w-[14px] h-3.5 px-1 rounded-full bg-amber-500 text-[#0b0e14] text-[9px] font-bold flex items-center justify-center">
+                    {badge > 9 ? "9+" : badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }

@@ -160,7 +160,7 @@ export function ToastHost({ toasts, onDismiss }: ToastHostProps) {
       <div
         role="region"
         aria-label="Notifications"
-        className="fixed top-24 xl:top-16 right-4 z-[60] flex flex-col gap-2 pointer-events-none max-w-sm w-[calc(100vw-2rem)]"
+        className="fixed bottom-16 md:bottom-auto md:top-16 right-4 left-4 md:left-auto z-[60] flex flex-col gap-2 pointer-events-none md:max-w-sm md:w-[calc(100vw-2rem)]"
       >
         {visibleToasts.map((item) => (
           <ToastCard key={item.id} item={item} onDismiss={onDismiss} />

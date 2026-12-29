@@ -294,10 +294,12 @@ export function PulseView({ snapshot, flashMap, onOpenSymbol }: PulseViewProps) 
                   style={{ width: `${declinePct}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between mt-1.5 text-[11px] text-[#94a3b8]">
-                <span className="num">{advancePct.toFixed(1)}% advancing</span>
-                <span>Scope: {breadth.scope}</span>
-                <span className="num">Score: {breadth.breadth_score > 0 ? "+" : ""}{breadth.breadth_score.toFixed(0)}</span>
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mt-2 text-[11px] text-[#94a3b8]">
+                <span className="num whitespace-nowrap">{advancePct.toFixed(1)}% advancing</span>
+                <span className="whitespace-nowrap">{breadth.scope}</span>
+                <span className="num whitespace-nowrap font-semibold text-[#e5e7eb]">
+                  Score: {breadth.breadth_score > 0 ? "+" : ""}{breadth.breadth_score.toFixed(0)}
+                </span>
               </div>
             </>
           ) : (
@@ -305,95 +307,113 @@ export function PulseView({ snapshot, flashMap, onOpenSymbol }: PulseViewProps) 
           )}
         </section>
 
-        {/* GIFT Nifty */}
-        <section className="terminal-panel p-3.5 lg:col-span-3 flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#e5e7eb] flex items-center gap-1.5">
-              <Globe2 className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
-              GIFT Nifty
-            </h2>
-            {giftNifty && (
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#161d2a] border border-[#2c384b] text-[#94a3b8]">
-                {sourceShortLabel(giftNifty.source)}
+        {/* GIFT Nifty & FII/DII — show full cards when data exists; collapse into 1 compact row when unavailable */}
+        {!giftNifty && fiiDii.length === 0 ? (
+          <section className="terminal-panel px-3.5 py-2.5 lg:col-span-7 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#94a3b8]">
+            <div className="flex items-center gap-2">
+              <Globe2 className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-hidden="true" />
+              <span>
+                <strong className="text-[#e5e7eb]">GIFT Nifty</strong> &amp;{" "}
+                <strong className="text-[#e5e7eb]">FII/DII Flows</strong> require an NSE live backend feed (not available on direct Yahoo feed).
               </span>
-            )}
-          </div>
-
-          {giftNifty ? (
-            <>
-              <div>
-                <div className="num text-2xl font-bold text-[#e5e7eb]">
-                  {formatPrice(giftNifty.last_price)}
-                </div>
-                <div className={`num text-sm font-semibold mt-0.5 ${deltaColorClass(giftNifty.day_change)}`}>
-                  {giftNifty.day_change > 0 ? "+" : ""}
-                  {formatPrice(giftNifty.day_change)} ({formatPct(giftNifty.pct_change)})
-                </div>
-              </div>
-              <div className="mt-3 pt-2 border-t border-[#1f2937] grid grid-cols-2 gap-2 text-[11px]">
-                <div>
-                  <span className="text-[#94a3b8] block">Expiry</span>
-                  <span className="num text-[#e5e7eb]">{giftNifty.expiry_date ?? "—"}</span>
-                </div>
-                <div className="text-right">
-                  <span className="text-[#94a3b8] block">Updated</span>
-                  <span className="num text-[#e5e7eb]">
-                    {giftNifty.timestamp_ist ? formatIsoIstTime(giftNifty.timestamp_ist) : "—"}
+            </div>
+            <span className="px-2 py-0.5 rounded-full bg-purple-500/15 border border-purple-400/35 text-purple-200 text-[10px] font-semibold whitespace-nowrap">
+              Standalone Feed
+            </span>
+          </section>
+        ) : (
+          <>
+            {/* GIFT Nifty */}
+            <section className="terminal-panel p-3.5 lg:col-span-3 flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-[#e5e7eb] flex items-center gap-1.5">
+                  <Globe2 className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+                  GIFT Nifty
+                </h2>
+                {giftNifty && (
+                  <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#161d2a] border border-[#2c384b] text-[#94a3b8]">
+                    {sourceShortLabel(giftNifty.source)}
                   </span>
-                </div>
+                )}
               </div>
-            </>
-          ) : (
-            <div className="py-5 text-xs text-[#94a3b8]">
-              GIFT Nifty snapshot unavailable on current feed.
-            </div>
-          )}
-        </section>
 
-        {/* FII / DII Net Flow */}
-        <section className="terminal-panel p-3.5 lg:col-span-4 flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#e5e7eb]">
-              FII / DII Net Flow (₹ Cr)
-            </h2>
-            {fiiDii[0]?.date && (
-              <span className="num text-[10px] text-[#94a3b8]">{fiiDii[0].date}</span>
-            )}
-          </div>
-          {fiiDii.length === 0 ? (
-            <div className="py-5 text-xs text-[#94a3b8]">
-              Institutional cash flow data unavailable right now.
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              {fiiDii.slice(0, 3).map((entry) => {
-                const widthPct = Math.max(6, (Math.abs(entry.net_value_cr) / fiiMaxAbs) * 100);
-                const isPos = entry.net_value_cr >= 0;
-                return (
-                  <div key={`${entry.category}-${entry.date}`}>
-                    <div className="flex items-baseline justify-between gap-2 text-xs mb-1">
-                      <span className="font-semibold text-[#e5e7eb]">{entry.category}</span>
-                      <span className={`num font-bold ${isPos ? "text-emerald-400" : "text-rose-400"}`}>
-                        {entry.net_value_cr > 0 ? "+" : ""}
-                        {formatCrores(entry.net_value_cr)}
-                      </span>
+              {giftNifty ? (
+                <>
+                  <div>
+                    <div className="num text-2xl font-bold text-[#e5e7eb]">
+                      {formatPrice(giftNifty.last_price)}
                     </div>
-                    <div className="h-1.5 rounded-full bg-[#1f2937] overflow-hidden">
-                      <div
-                        className={`h-full rounded-full ${isPos ? "bg-emerald-500" : "bg-rose-500"}`}
-                        style={{ width: `${widthPct}%` }}
-                      />
-                    </div>
-                    <div className="flex justify-between text-[10px] text-[#94a3b8] mt-0.5 num">
-                      <span>Buy {formatCrores(entry.buy_value_cr)}</span>
-                      <span>Sell {formatCrores(entry.sell_value_cr)}</span>
+                    <div className={`num text-sm font-semibold mt-0.5 ${deltaColorClass(giftNifty.day_change)}`}>
+                      {giftNifty.day_change > 0 ? "+" : ""}
+                      {formatPrice(giftNifty.day_change)} ({formatPct(giftNifty.pct_change)})
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
+                  <div className="mt-3 pt-2 border-t border-[#1f2937] grid grid-cols-2 gap-2 text-[11px]">
+                    <div>
+                      <span className="text-[#94a3b8] block">Expiry</span>
+                      <span className="num text-[#e5e7eb]">{giftNifty.expiry_date ?? "—"}</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[#94a3b8] block">Updated</span>
+                      <span className="num text-[#e5e7eb]">
+                        {giftNifty.timestamp_ist ? formatIsoIstTime(giftNifty.timestamp_ist) : "—"}
+                      </span>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="py-3 text-xs text-[#94a3b8]">
+                  GIFT Nifty unavailable on current feed.
+                </div>
+              )}
+            </section>
+
+            {/* FII / DII Net Flow */}
+            <section className="terminal-panel p-3.5 lg:col-span-4 flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-[#e5e7eb]">
+                  FII / DII Net Flow (₹ Cr)
+                </h2>
+                {fiiDii[0]?.date && (
+                  <span className="num text-[10px] text-[#94a3b8]">{fiiDii[0].date}</span>
+                )}
+              </div>
+              {fiiDii.length === 0 ? (
+                <div className="py-3 text-xs text-[#94a3b8]">
+                  Institutional cash flow data unavailable right now.
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {fiiDii.slice(0, 3).map((entry) => {
+                    const widthPct = Math.max(6, (Math.abs(entry.net_value_cr) / fiiMaxAbs) * 100);
+                    const isPos = entry.net_value_cr >= 0;
+                    return (
+                      <div key={`${entry.category}-${entry.date}`}>
+                        <div className="flex items-baseline justify-between gap-2 text-xs mb-1">
+                          <span className="font-semibold text-[#e5e7eb]">{entry.category}</span>
+                          <span className={`num font-bold ${isPos ? "text-emerald-400" : "text-rose-400"}`}>
+                            {entry.net_value_cr > 0 ? "+" : ""}
+                            {formatCrores(entry.net_value_cr)}
+                          </span>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-[#1f2937] overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${isPos ? "bg-emerald-500" : "bg-rose-500"}`}
+                            style={{ width: `${widthPct}%` }}
+                          />
+                        </div>
+                        <div className="flex justify-between text-[10px] text-[#94a3b8] mt-0.5 num">
+                          <span>Buy {formatCrores(entry.buy_value_cr)}</span>
+                          <span>Sell {formatCrores(entry.sell_value_cr)}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          </>
+        )}
       </div>
 
       {/* Sector Performance Heatmap */}
@@ -420,7 +440,9 @@ export function PulseView({ snapshot, flashMap, onOpenSymbol }: PulseViewProps) 
                     active ? "ring-2 ring-sky-400 ring-offset-1 ring-offset-[#11161f]" : "hover:brightness-110"
                   }`}
                 >
-                  <div className="text-xs font-semibold truncate">{sec.sector}</div>
+                  <div className="text-[11px] sm:text-xs font-semibold leading-tight line-clamp-2 min-h-[28px] sm:min-h-0">
+                    {sec.sector}
+                  </div>
                   <div className="num text-base font-bold mt-0.5">{formatPct(sec.pct_change)}</div>
                   <div className="flex items-center justify-between mt-1.5 text-[10px] opacity-90 num">
                     <span>

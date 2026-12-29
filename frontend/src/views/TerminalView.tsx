@@ -30,6 +30,7 @@ import {
   sourceShortLabel,
 } from "../lib/format";
 import { OrderBookDepth } from "../components/OrderBookDepth";
+import { PredictionToolsPanel } from "../components/PredictionToolsPanel";
 import { ProvenanceBadge } from "../components/ProvenanceBadge";
 import {
   TradingChart,
@@ -419,7 +420,7 @@ export function TerminalView({
         {/* Left: Chart & Overlay Chips */}
         <div className="lg:col-span-8 xl:col-span-8 space-y-2.5 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Chart overlays">
+            <div className="flex overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1.5 max-w-full pb-0.5" role="group" aria-label="Chart overlays">
               {OVERLAY_CHIPS.map((chip) => {
                 const active = overlayConfig[chip.key];
                 return (
@@ -428,7 +429,7 @@ export function TerminalView({
                     type="button"
                     onClick={() => toggleOverlay(chip.key)}
                     aria-pressed={active}
-                    className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md border text-[11px] font-medium transition-colors cursor-pointer ${
+                    className={`shrink-0 inline-flex items-center gap-1.5 px-2 py-1 rounded-md border text-[11px] font-medium transition-colors cursor-pointer ${
                       active
                         ? "bg-[#161d2a] text-[#e5e7eb] border-sky-400/45"
                         : "bg-[#0d1118] text-[#94a3b8] border-[#1f2937] hover:text-[#e5e7eb]"
@@ -477,7 +478,7 @@ export function TerminalView({
             </div>
           )}
 
-          <div className="h-[440px] lg:h-[540px] relative">
+          <div className="h-[340px] sm:h-[440px] lg:h-[540px] relative">
             {loading && !candlesData ? (
               <div className="w-full h-full rounded-lg border border-[#1f2937] bg-[#0d121a] flex items-center justify-center text-sm text-[#94a3b8]">
                 Loading intraday chart for {symbol}…
@@ -497,6 +498,23 @@ export function TerminalView({
               />
             )}
           </div>
+
+          {/* Smart Prediction Suite (MTF Matrix, 8-pt Checklist, Patterns, ATR Ladder, Levels, Fibs) */}
+          <PredictionToolsPanel
+            symbol={symbol}
+            exchange={exchange}
+            bars={candlesData?.bars ?? []}
+            overlays={candlesData?.overlays ?? null}
+            indicators={candlesData?.indicators ?? null}
+            ltp={
+              candlesData && candlesData.bars.length > 0
+                ? candlesData.bars[candlesData.bars.length - 1]!.close
+                : ltp
+            }
+            onLoadPlaybook={(playbookSetup) =>
+              onLoadInRiskCalc(symbol, exchange, playbookSetup, ltp)
+            }
+          />
 
           {/* 5-Level Order Book Depth + Key Security Stats */}
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">

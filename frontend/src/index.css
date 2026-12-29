@@ -185,6 +185,15 @@ dialog::backdrop {
   outline-offset: 2px;
 }
 
+/* Hide scrollbars cleanly for horizontal mobile ticker strips */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Respect reduced motion preference */
 @media (prefers-reduced-motion: reduce) {
   .flash-up,

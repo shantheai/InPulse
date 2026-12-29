@@ -291,7 +291,7 @@ class LocalInPulseEngine {
       exchange,
       tf: "5m",
       scenario: this.state.settings.replay_scenario,
-      barCount: 90,
+      barCount: 180,
       tickOffset: this.tickOffset,
     });
     const src: DataSource = mode === "SIMULATION" ? "SIMULATION" : "HISTORICAL_REPLAY";
