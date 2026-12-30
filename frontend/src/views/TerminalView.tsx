@@ -29,6 +29,7 @@ import {
   setupDisplayLabel,
   sourceShortLabel,
 } from "../lib/format";
+import { AILabPanel } from "../components/AILabPanel";
 import { OrderBookDepth } from "../components/OrderBookDepth";
 import { PredictionToolsPanel } from "../components/PredictionToolsPanel";
 import { ProvenanceBadge } from "../components/ProvenanceBadge";
@@ -523,6 +524,23 @@ export function TerminalView({
             onPaperTradeCall={(callSetup) =>
               onQuickPaperTrade(symbol, exchange, callSetup, ltp)
             }
+          />
+
+          {/* AI Prediction Centre, Backtest Lab & Self-Learning Accuracy Tracker */}
+          <AILabPanel
+            symbol={symbol}
+            exchange={exchange}
+            timeframe={timeframe}
+            bars={candlesData?.bars ?? []}
+            overlays={candlesData?.overlays ?? null}
+            indicators={candlesData?.indicators ?? null}
+            ltp={
+              candlesData && candlesData.bars.length > 0
+                ? candlesData.bars[candlesData.bars.length - 1]!.close
+                : ltp
+            }
+            capital={capital}
+            riskPct={riskPct}
           />
 
           {/* 5-Level Order Book Depth + Key Security Stats */}

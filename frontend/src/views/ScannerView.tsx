@@ -27,11 +27,19 @@ import {
   setupDisplayLabel,
 } from "../lib/format";
 
+import {
+  NSE_MASTER_COUNTS,
+  searchSecurityMaster,
+  type SecuritySeriesClass,
+} from "../lib/localEngine/nseMaster";
+
 export interface ScannerViewProps {
   liveSignals: SignalRecord[];
   onOpenSymbol: (symbol: string, exchange?: Exchange) => void;
   onNotifyError: (title: string, message: string) => void;
 }
+
+type ScannerMode = "LIVE" | "MASTER";
 
 type SortKey =
   | "symbol"
@@ -48,18 +56,35 @@ type FilterChipId =
   | "BULLISH"
   | "BEARISH"
   | "ORB"
+  | "BREAKOUT"
   | "VWAP_RECLAIM"
   | "VOL_SHOCK"
+  | "GAP_UP"
+  | "GAP_DOWN"
+  | "REVERSAL"
+  | "MOMENTUM"
   | "HIGH_RR";
 
 const FILTER_CHIPS: Array<{ id: FilterChipId; label: string }> = [
   { id: "ALL", label: "All" },
   { id: "BULLISH", label: "Bullish" },
   { id: "BEARISH", label: "Bearish" },
+  { id: "BREAKOUT", label: "Breakout" },
   { id: "ORB", label: "ORB" },
   { id: "VWAP_RECLAIM", label: "VWAP Reclaim" },
   { id: "VOL_SHOCK", label: "Vol Shock" },
+  { id: "GAP_UP", label: "Gap Up" },
+  { id: "GAP_DOWN", label: "Gap Down" },
+  { id: "REVERSAL", label: "Reversal" },
+  { id: "MOMENTUM", label: "Momentum" },
   { id: "HIGH_RR", label: "High R:R (≥2)" },
+];
+
+const MASTER_SERIES_FILTERS: Array<{ id: "ALL" | SecuritySeriesClass; label: string }> = [
+  { id: "ALL", label: `All (${NSE_MASTER_COUNTS.total})` },
+  { id: "EQ", label: `EQ (${NSE_MASTER_COUNTS.eq})` },
+  { id: "BE", label: `BE / T2T (${NSE_MASTER_COUNTS.be})` },
+  { id: "OTHER", label: `Other (${NSE_MASTER_COUNTS.other})` },
 ];
 
 const SIGNAL_STATUS_FILTERS: Array<"ALL" | SignalStatus> = [
@@ -91,6 +116,9 @@ function signalBadgeClass(status: SignalStatus): string {
 }
 
 export function ScannerView({ liveSignals, onOpenSymbol, onNotifyError }: ScannerViewProps) {
+  const [scannerMode, setScannerMode] = useState<ScannerMode>("LIVE");
+  const [masterQuery, setMasterQuery] = useState("");
+  const [masterSeries, setMasterSeries] = useState<"ALL" | SecuritySeriesClass>("ALL");
   const [rows, setRows] = useState<ScannerRow[]>([]);
   const [signals, setSignals] = useState<SignalRecord[]>(liveSignals);
   const [stats, setStats] = useState<SignalStats | null>(null);
@@ -104,6 +132,15 @@ export function ScannerView({ liveSignals, onOpenSymbol, onNotifyError }: Scanne
   const [sortAnnouncement, setSortAnnouncement] = useState("");
   const onNotifyErrorRef = useRef(onNotifyError);
   onNotifyErrorRef.current = onNotifyError;
+
+  const masterResults = useMemo(
+    () =>
+      searchSecurityMaster(masterQuery, {
+        limit: 120,
+        seriesFilter: masterSeries,
+      }),
+    [masterQuery, masterSeries],
+  );
 
   const fetchScanner = useCallback(
     (signal?: AbortSignal): void => {
@@ -168,6 +205,14 @@ export function ScannerView({ liveSignals, onOpenSymbol, onNotifyError }: Scanne
           return row.bias_score >= 15;
         case "BEARISH":
           return row.bias_score <= -15;
+        case "BREAKOUT":
+          return (
+            row.active_setup === "ORB_BREAKOUT" ||
+            row.active_setup === "BB_SQUEEZE_BREAKOUT" ||
+            row.active_setup === "CPR_BREAKOUT" ||
+            row.orb_status === "BREAKOUT_LONG" ||
+            row.orb_status === "BREAKOUT_SHORT"
+          );
         case "ORB":
           return (
             row.active_setup === "ORB_BREAKOUT" ||
@@ -178,6 +223,14 @@ export function ScannerView({ liveSignals, onOpenSymbol, onNotifyError }: Scanne
           return row.active_setup === "VWAP_RECLAIM";
         case "VOL_SHOCK":
           return (row.rvol ?? 0) >= 1.5;
+        case "GAP_UP":
+          return row.pct_change >= 1.5;
+        case "GAP_DOWN":
+          return row.pct_change <= -1.5;
+        case "REVERSAL":
+          return row.rsi14 !== null && (row.rsi14 < 35 || row.rsi14 > 65);
+        case "MOMENTUM":
+          return (row.adx14 ?? 0) >= 22 && Math.abs(row.bias_score) >= 35;
         case "HIGH_RR":
           return (row.setup_rr ?? 0) >= 2.0;
         case "ALL":
@@ -258,33 +311,183 @@ export function ScannerView({ liveSignals, onOpenSymbol, onNotifyError }: Scanne
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-lg border border-[#2c384b] bg-[#0b0e14] p-0.5 text-xs font-semibold">
-            {(["NSE", "BSE"] as const).map((ex) => (
-              <button
-                key={ex}
-                type="button"
-                onClick={() => setExchange(ex)}
-                aria-pressed={exchange === ex}
-                className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-                  exchange === ex ? "bg-sky-500/20 text-sky-300" : "text-[#94a3b8] hover:text-[#e5e7eb]"
-                }`}
-              >
-                {ex}
-              </button>
-            ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border border-[#2c384b] bg-[#0b0e14] p-0.5 text-xs font-semibold" role="group" aria-label="Scanner mode">
+            <button
+              type="button"
+              onClick={() => setScannerMode("LIVE")}
+              aria-pressed={scannerMode === "LIVE"}
+              className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                scannerMode === "LIVE" ? "bg-sky-500/20 text-sky-300" : "text-[#94a3b8] hover:text-[#e5e7eb]"
+              }`}
+            >
+              Live Scanner
+            </button>
+            <button
+              type="button"
+              onClick={() => setScannerMode("MASTER")}
+              aria-pressed={scannerMode === "MASTER"}
+              className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                scannerMode === "MASTER" ? "bg-emerald-500/20 text-emerald-300" : "text-[#94a3b8] hover:text-[#e5e7eb]"
+              }`}
+            >
+              All NSE ({NSE_MASTER_COUNTS.total.toLocaleString("en-IN")})
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => fetchScanner()}
-            aria-label="Refresh scanner table"
-            className="p-1.5 rounded-lg border border-[#2c384b] bg-[#11161f] hover:bg-[#161d2a] text-[#94a3b8] hover:text-[#e5e7eb] cursor-pointer"
-          >
-            <RefreshCw className="w-4 h-4" aria-hidden="true" />
-          </button>
+          {scannerMode === "LIVE" && (
+            <>
+              <div className="inline-flex rounded-lg border border-[#2c384b] bg-[#0b0e14] p-0.5 text-xs font-semibold">
+                {(["NSE", "BSE"] as const).map((ex) => (
+                  <button
+                    key={ex}
+                    type="button"
+                    onClick={() => setExchange(ex)}
+                    aria-pressed={exchange === ex}
+                    className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                      exchange === ex ? "bg-sky-500/20 text-sky-300" : "text-[#94a3b8] hover:text-[#e5e7eb]"
+                    }`}
+                  >
+                    {ex}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => fetchScanner()}
+                aria-label="Refresh scanner table"
+                className="p-1.5 rounded-lg border border-[#2c384b] bg-[#11161f] hover:bg-[#161d2a] text-[#94a3b8] hover:text-[#e5e7eb] cursor-pointer"
+              >
+                <RefreshCw className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </>
+          )}
         </div>
       </div>
 
+      {scannerMode === "MASTER" ? (
+        <section className="terminal-panel flex flex-col min-w-0">
+          <div className="p-3 border-b border-[#1f2937] space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="relative flex-1 min-w-[200px] max-w-md">
+                <Search
+                  className="w-3.5 h-3.5 text-[#94a3b8] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={masterQuery}
+                  onChange={(e) => setMasterQuery(e.target.value)}
+                  placeholder="Search symbol, company name, or ISIN (e.g. INE002A01018)…"
+                  aria-label="Search NSE Security Master"
+                  className="w-full pl-8 pr-3 py-1.5 rounded-md border border-[#2c384b] bg-[#0b0e14] text-xs text-[#e5e7eb] placeholder:text-[#8494ab]"
+                />
+              </div>
+              <span className="num text-xs text-[#94a3b8]">
+                Showing {masterResults.length} · {NSE_MASTER_COUNTS.total.toLocaleString("en-IN")} ISIN-deduped NSE equities
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Security series filter">
+                <Filter className="w-3.5 h-3.5 text-[#94a3b8] mr-1" aria-hidden="true" />
+                {MASTER_SERIES_FILTERS.map((sf) => {
+                  const active = masterSeries === sf.id;
+                  return (
+                    <button
+                      key={sf.id}
+                      type="button"
+                      onClick={() => setMasterSeries(sf.id)}
+                      aria-pressed={active}
+                      className={`px-2.5 py-1 rounded-full border text-[11px] font-medium transition-colors cursor-pointer ${
+                        active
+                          ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/45"
+                          : "bg-[#0b0e14] text-[#94a3b8] border-[#2c384b] hover:text-[#e5e7eb]"
+                      }`}
+                    >
+                      {sf.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="text-[10px] text-[#94a3b8]">
+                Official NSE EQUITY_L master · BE (T2T) &amp; SME are excluded from auto intraday calls
+              </span>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto" role="region" aria-label="NSE Security Master table" tabIndex={0}>
+            <table className="w-full text-xs border-collapse min-w-[680px]">
+              <thead className="border-b border-[#1f2937] bg-[#0e131b]">
+                <tr className="text-[10px] uppercase tracking-wider text-[#94a3b8]">
+                  <th scope="col" className="px-3 py-2 text-left font-medium">Symbol</th>
+                  <th scope="col" className="px-3 py-2 text-left font-medium">Company Name</th>
+                  <th scope="col" className="px-3 py-2 text-left font-medium">ISIN</th>
+                  <th scope="col" className="px-3 py-2 text-center font-medium">Series</th>
+                  <th scope="col" className="px-3 py-2 text-right font-medium">Lot</th>
+                  <th scope="col" className="px-3 py-2 text-center font-medium">Intraday Eligibility</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#1f2937]/60">
+                {masterResults.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-3 py-10 text-center text-[#94a3b8]">
+                      No securities match your query.
+                    </td>
+                  </tr>
+                ) : (
+                  masterResults.map((entry) => (
+                    <tr
+                      key={entry.isin}
+                      onClick={() => onOpenSymbol(entry.symbol, "NSE")}
+                      className="hover:bg-[#161d2a] transition-colors cursor-pointer"
+                    >
+                      <td className="px-3 py-2 num font-semibold text-[#e5e7eb] whitespace-nowrap">
+                        {entry.symbol}
+                      </td>
+                      <td className="px-3 py-2 text-[#cbd5e1] max-w-[280px] truncate">
+                        {entry.companyName}
+                      </td>
+                      <td className="px-3 py-2 num text-[#94a3b8] whitespace-nowrap">
+                        {entry.isin}
+                      </td>
+                      <td className="px-3 py-2 text-center whitespace-nowrap">
+                        {entry.seriesClass === "EQ" ? (
+                          <span className="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[10px] font-semibold">
+                            {entry.series}
+                          </span>
+                        ) : entry.seriesClass === "BE" ? (
+                          <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-semibold">
+                            {entry.series}
+                          </span>
+                        ) : (
+                          <span className="px-1.5 py-0.5 rounded bg-slate-700/50 text-slate-300 text-[10px] font-semibold">
+                            {entry.series}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 num text-right text-[#94a3b8] whitespace-nowrap">
+                        {entry.lotSize}
+                      </td>
+                      <td className="px-3 py-2 text-center whitespace-nowrap">
+                        {entry.intradayEligible ? (
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-semibold">
+                            Intraday Eligible
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-semibold">
+                            Excluded (T2T/Non-EQ)
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : (
+      <>
       {/* Main Split: Screener Table + Signal Timeline */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
         {/* Screener Table */}
@@ -616,6 +819,8 @@ export function ScannerView({ liveSignals, onOpenSymbol, onNotifyError }: Scanne
           </div>
         </aside>
       </div>
+      </>
+      )}
     </div>
   );
 }

@@ -19,6 +19,7 @@ import type {
 } from "./types/contracts";
 import { api } from "./lib/api";
 import { setServerBaseUrl, setStandaloneOverride } from "./lib/serverConfig";
+import { resolvePendingPredictions } from "./lib/predictionTracker";
 import { MarketWSClient, type ConnectionState } from "./lib/wsClient";
 import { Shell, type ViewId } from "./components/Shell";
 import { SearchModal } from "./components/SearchModal";
@@ -457,6 +458,12 @@ export function App() {
   useEffect(() => {
     wsRef.current?.subscribe(selectedSymbol, selectedExchange, selectedTf);
   }, [selectedSymbol, selectedExchange, selectedTf]);
+
+  // Auto-resolve pending AI Prediction Journal entries whenever quotes update
+  useEffect(() => {
+    if (!snapshot?.quotes || snapshot.quotes.length === 0) return;
+    resolvePendingPredictions(snapshot.quotes);
+  }, [snapshot?.quotes]);
 
   // Global keyboard shortcuts: / search, 1-5 views, Space replay play/pause, R refresh, Esc close
   useEffect(() => {

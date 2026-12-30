@@ -279,3 +279,27 @@ async def get_corporate_news(refresh: int = Query(default=0)) -> JSONResponse:
 
     payload = await fetch_corporate_news(force=bool(refresh))
     return JSONResponse(content=sanitize_for_json(payload))
+
+
+@router.get("/security-master")
+async def get_security_master(
+    q: str = Query(default=""),
+    series: str = Query(default="ALL"),
+    limit: int = Query(default=100, ge=1, le=3000),
+    refresh: int = Query(default=0),
+) -> JSONResponse:
+    from backend.services.security_master import fetch_security_master
+
+    all_rows = await fetch_security_master(force=bool(refresh))
+    ql = q.strip().lower()
+    sf = series.strip().upper()
+    filtered = []
+    for row in all_rows:
+        if sf != "ALL" and row["series_class"] != sf:
+            continue
+        if ql and ql not in row["symbol"].lower() and ql not in row["company_name"].lower() and ql not in (row["isin"] or "").lower():
+            continue
+        filtered.append(row)
+        if len(filtered) >= limit:
+            break
+    return JSONResponse(content=sanitize_for_json({"total": len(all_rows), "count": len(filtered), "items": filtered}))
