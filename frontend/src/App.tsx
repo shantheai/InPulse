@@ -26,7 +26,7 @@ import { SearchModal } from "./components/SearchModal";
 import { MAX_VISIBLE_TOASTS, ToastHost, type ToastItem, type ToastKind } from "./components/ToastHost";
 import { PulseView } from "./views/PulseView";
 import { TerminalView } from "./views/TerminalView";
-import { ScannerView } from "./views/ScannerView";
+import { ScannerView, type ScannerMode } from "./views/ScannerView";
 import { NewsView } from "./views/NewsView";
 import { RiskPaperView, type RiskPrefill } from "./views/RiskPaperView";
 import { SettingsView } from "./views/SettingsView";
@@ -75,6 +75,7 @@ export function App() {
   const [snapshot, setSnapshot] = useState<MarketSnapshot | null>(null);
   const [bootError, setBootError] = useState<string | null>(null);
   const [activeView, setActiveView] = useState<ViewId>("pulse");
+  const [scannerInitialMode, setScannerInitialMode] = useState<ScannerMode>("LIVE");
   const [selectedSymbol, setSelectedSymbol] = useState("RELIANCE");
   const [selectedExchange, setSelectedExchange] = useState<Exchange>("NSE");
   const [selectedTf, setSelectedTf] = useState("5m");
@@ -690,6 +691,10 @@ export function App() {
             snapshot={snapshot}
             flashMap={flashMap}
             onOpenSymbol={handleOpenSymbol}
+            onOpenValueAI={() => {
+              setScannerInitialMode("VALUE");
+              setActiveView("scanner");
+            }}
           />
         ) : activeView === "terminal" ? (
           <TerminalView
@@ -713,6 +718,9 @@ export function App() {
         ) : activeView === "scanner" ? (
           <ScannerView
             liveSignals={snapshot.signals}
+            quotes={snapshot.quotes}
+            universe={universe}
+            initialMode={scannerInitialMode}
             onOpenSymbol={handleOpenSymbol}
             onNotifyError={handleNotifyError}
           />

@@ -1,17 +1,23 @@
 import { useMemo, useState } from "react";
 import {
   Activity,
+  AlertTriangle,
   BrainCircuit,
+  Building2,
   CheckCircle2,
   Download,
   FlaskConical,
   History,
+  Newspaper,
   Play,
+  ShieldCheck,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import type { CandleBar, Exchange, IndicatorSeries, OverlaySeries } from "../types/contracts";
 import { runAIPredictionEngine } from "../lib/aiEngine";
 import { runBacktest, type BacktestStrategyId } from "../lib/backtestEngine";
+import { getFundamentalForSymbol } from "../lib/fundamentalsEngine";
 import {
   buildPredictionJournalCsvUrl,
   clearPredictionJournal,
@@ -20,7 +26,7 @@ import {
   summarizeTracker,
   type SavedPredictionRecord,
 } from "../lib/predictionTracker";
-import { formatPrice, formatSignedINR } from "../lib/format";
+import { formatCrores, formatPrice, formatSignedINR } from "../lib/format";
 
 export interface AILabPanelProps {
   symbol: string;
@@ -34,7 +40,7 @@ export interface AILabPanelProps {
   riskPct?: number;
 }
 
-type LabTab = "predict" | "backtest" | "journal";
+type LabTab = "predict" | "fundamentals" | "backtest" | "journal";
 
 function EquityCurveSvg({ curve }: { curve: number[] }) {
   if (curve.length < 2) return null;
@@ -83,6 +89,11 @@ export function AILabPanel({
 
   const baseTfMinutes = timeframe === "1m" ? 1 : timeframe === "15m" ? 15 : timeframe === "30m" ? 30 : 5;
 
+  const fundamentals = useMemo(
+    () => getFundamentalForSymbol(symbol, [], ltp),
+    [symbol, ltp],
+  );
+
   const aiReport = useMemo(
     () =>
       runAIPredictionEngine({
@@ -92,8 +103,10 @@ export function AILabPanel({
         indicators,
         baseTfMinutes,
         ltp,
+        newsSentimentScore: fundamentals?.newsSentimentScore ?? null,
+        newsHeadlineCount: fundamentals?.newsItems.length ?? 0,
       }),
-    [symbol, bars, overlays, indicators, baseTfMinutes, ltp],
+    [symbol, bars, overlays, indicators, baseTfMinutes, ltp, fundamentals],
   );
 
   const backtest = useMemo(
@@ -114,7 +127,7 @@ export function AILabPanel({
 
   const trackerStats = useMemo(() => summarizeTracker(savedLog), [savedLog]);
 
-  if (!aiReport && !backtest) return null;
+  if (!aiReport && !backtest && !fundamentals) return null;
 
   const handleSavePrediction = (hz: "5m" | "15m" | "30m" | "1h"): void => {
     if (!aiReport) return;
@@ -132,14 +145,14 @@ export function AILabPanel({
         <div>
           <h2 className="text-xs font-semibold uppercase tracking-wider text-[#e5e7eb] flex items-center gap-1.5">
             <BrainCircuit className="w-3.5 h-3.5 text-purple-400" aria-hidden="true" />
-            AI Prediction Centre &amp; Backtest Lab · {symbol}
+            AI Engine v2 &amp; Backtest Lab · {symbol}
           </h2>
           <p className="text-[11px] text-[#94a3b8]">
-            On-device LogReg + Boosted Stumps ensemble · Zero look-ahead · Out-of-sample validated
+            5-Model Brier-Stacked Ensemble (18 features) · Temp-calibrated · Value AI fundamentals
           </p>
         </div>
         <span className="px-2 py-0.5 rounded-full bg-purple-500/15 border border-purple-400/35 text-purple-200 text-[10px] font-semibold">
-          ₹0 Free · Local ML
+          ₹0 Free · 5-Model ML
         </span>
       </div>
 
@@ -148,6 +161,7 @@ export function AILabPanel({
         {(
           [
             { id: "predict", label: "AI Forecast", icon: BrainCircuit },
+            { id: "fundamentals", label: "Fundamentals", icon: Sparkles },
             { id: "backtest", label: "Backtest Lab", icon: FlaskConical },
             { id: "journal", label: `Accuracy (${trackerStats.total})`, icon: History },
           ] as const
@@ -181,13 +195,13 @@ export function AILabPanel({
         </div>
       )}
 
-      {/* TAB 1: AI FORECAST */}
+      {/* TAB 1: 5-MODEL STACKED AI FORECAST */}
       {tab === "predict" && aiReport && (
         <div className="space-y-3">
           {/* 3-Class Probability Hero (sums to 100%) */}
           <div className="rounded-xl bg-[#0b0e14] border border-[#1f2937] p-3 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <span
                   className={`px-2.5 py-1 rounded-full border text-xs font-extrabold tracking-wide ${
                     aiReport.action === "BUY"
@@ -199,12 +213,11 @@ export function AILabPanel({
                 >
                   {aiReport.action}
                 </span>
-                <span className="num text-[11px] text-[#94a3b8]">
-                  Exp. Move:{" "}
-                  <strong className={aiReport.expectedMovePct >= 0 ? "text-emerald-300" : "text-rose-300"}>
-                    {aiReport.expectedMovePct > 0 ? "+" : ""}
-                    {aiReport.expectedMovePct.toFixed(2)}%
-                  </strong>
+                <span className="px-2 py-0.5 rounded-full bg-[#161d2a] border border-[#2c384b] text-[10px] font-semibold text-sky-300">
+                  {aiReport.consensusLabel}
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-[#161d2a] border border-[#2c384b] text-[10px] font-semibold text-slate-300">
+                  {aiReport.regime.replace(/_/g, " ")}
                 </span>
               </div>
               <button
@@ -215,6 +228,24 @@ export function AILabPanel({
                 <Play className="w-3 h-3" aria-hidden="true" />
                 Log 15m Call
               </button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span className="num text-[#94a3b8]">
+                Exp. Move:{" "}
+                <strong className={aiReport.expectedMovePct >= 0 ? "text-emerald-300" : "text-rose-300"}>
+                  {aiReport.expectedMovePct > 0 ? "+" : ""}
+                  {aiReport.expectedMovePct.toFixed(2)}%
+                </strong>
+              </span>
+              <span className="num text-[10px] text-[#94a3b8]">
+                Temp T={aiReport.validation.calibrationTemp.toFixed(2)} · Skill:{" "}
+                <strong className={aiReport.validation.brierSkillPct >= 0 ? "text-emerald-300" : "text-amber-300"}>
+                  {aiReport.validation.brierSkillPct >= 0 ? "+" : ""}
+                  {aiReport.validation.brierSkillPct}%
+                </strong>{" "}
+                vs random
+              </span>
             </div>
 
             {/* Stacked 3-class bar */}
@@ -238,6 +269,17 @@ export function AILabPanel({
               </div>
             </div>
 
+            <div className="text-[10px] text-[#94a3b8] bg-[#11161f] border border-[#1f2937] rounded-md px-2 py-1">
+              <strong className="text-[#cbd5e1]">Regime:</strong> {aiReport.regimeNote}
+            </div>
+
+            {aiReport.newsAdjustmentNote && (
+              <div className="text-[10px] text-sky-200 bg-sky-500/10 border border-sky-400/30 rounded-md px-2 py-1 flex items-center gap-1.5">
+                <Newspaper className="w-3 h-3 shrink-0" aria-hidden="true" />
+                {aiReport.newsAdjustmentNote}
+              </div>
+            )}
+
             {aiReport.waitReason && (
               <div className="text-[10px] text-amber-200/90 bg-amber-500/10 border border-amber-400/30 rounded-md px-2 py-1.5">
                 <strong>WAIT Gate:</strong> {aiReport.waitReason}
@@ -252,9 +294,9 @@ export function AILabPanel({
                 </div>
               </div>
               <div className="rounded bg-[#11161f] border border-emerald-500/25 p-2">
-                <div className="text-[9px] font-sans text-emerald-300">TARGET 1 / 2</div>
-                <div className="font-bold text-emerald-300">
-                  ₹{formatPrice(aiReport.target1)} / ₹{formatPrice(aiReport.target2)}
+                <div className="text-[9px] font-sans text-emerald-300">TP1 / TP2 / TP3</div>
+                <div className="font-bold text-emerald-300 text-[10px]">
+                  ₹{formatPrice(aiReport.target1)} / ₹{formatPrice(aiReport.target2)} / ₹{formatPrice(aiReport.target3)}
                 </div>
               </div>
               <div className="rounded bg-[#11161f] border border-rose-500/25 p-2">
@@ -266,6 +308,77 @@ export function AILabPanel({
                 <div className="font-bold text-[#e5e7eb]">1 : {aiReport.rrRatio.toFixed(1)}</div>
               </div>
             </div>
+          </div>
+
+          {/* 5-Model Brier-Stacked Comparison Table */}
+          <div className="rounded-lg bg-[#0b0e14] border border-[#1f2937] p-2 space-y-1.5 overflow-x-auto">
+            <div className="flex items-center justify-between gap-2 text-[11px]">
+              <span className="font-semibold text-[#e5e7eb]">5-Model Brier-Optimal Stack</span>
+              <span className="num text-[10px] text-[#94a3b8] shrink-0">
+                OOS N={aiReport.validation.testCount} (Train {aiReport.validation.trainCount})
+              </span>
+            </div>
+            <table className="w-full text-[9.5px] border-collapse num">
+              <thead>
+                <tr className="border-b border-[#1f2937] text-[#94a3b8] font-sans uppercase">
+                  <th className="text-left py-1 pr-1">Model</th>
+                  <th className="text-center py-1 px-0.5">Vote</th>
+                  <th className="text-right py-1 px-0.5">B/S/Br</th>
+                  <th className="text-right py-1 px-0.5">Acc</th>
+                  <th className="text-right py-1 px-0.5">Brier</th>
+                  <th className="text-right py-1 pl-0.5">Wt</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#1f2937]/50">
+                {aiReport.models.map((m) => {
+                  const isEns = m.model === "Stacked Ensemble";
+                  const shortName =
+                    m.model === "Logistic Reg (L2)"
+                      ? "LogReg L2"
+                      : m.model === "Boosted Stumps (GB)"
+                        ? "Boosted GB"
+                        : m.model === "Gaussian Naive Bayes"
+                          ? "Gauss NB"
+                          : m.model === "k-NN Pattern Match"
+                            ? "k-NN Match"
+                            : m.model === "Stacked Ensemble"
+                              ? "Ensemble"
+                              : m.model;
+                  return (
+                    <tr key={m.model} className={isEns ? "bg-purple-500/10 font-bold" : ""}>
+                      <td className="py-1 pr-1 font-sans text-[#e5e7eb] whitespace-nowrap">{shortName}</td>
+                      <td className="py-1 px-0.5 text-center font-sans">
+                        <span
+                          className={`px-1 rounded text-[8.5px] font-bold ${
+                            m.vote === "BUY"
+                              ? "bg-emerald-500/18 text-emerald-300"
+                              : m.vote === "SELL"
+                                ? "bg-rose-500/18 text-rose-300"
+                                : "bg-slate-700/50 text-slate-300"
+                          }`}
+                        >
+                          {m.vote ?? "—"}
+                        </span>
+                      </td>
+                      <td className="text-right py-1 px-0.5 text-[#cbd5e1] whitespace-nowrap">
+                        <span className="text-emerald-300">{m.pBull}</span>/
+                        <span className="text-slate-400">{m.pSide}</span>/
+                        <span className="text-rose-300">{m.pBear}</span>
+                      </td>
+                      <td className="text-right py-1 px-0.5 text-sky-300 whitespace-nowrap">
+                        {m.accuracyPct !== undefined ? `${m.accuracyPct.toFixed(0)}%` : "—"}
+                      </td>
+                      <td className="text-right py-1 px-0.5 text-[#cbd5e1] whitespace-nowrap">
+                        {m.brierScore !== undefined ? m.brierScore.toFixed(3) : "—"}
+                      </td>
+                      <td className="text-right py-1 pl-0.5 text-purple-300 whitespace-nowrap">
+                        {m.weightPct !== undefined ? `${m.weightPct}%` : "—"}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
 
           {/* Multi-Horizon Table (5m, 15m, 30m, 1h) */}
@@ -310,63 +423,146 @@ export function AILabPanel({
             </table>
           </div>
 
-          {/* Model Ensemble Breakdown + Honest Out-of-Sample Validation */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px]">
-            <div className="rounded-lg bg-[#0b0e14] border border-[#1f2937] p-2.5 space-y-1.5">
-              <div className="font-semibold text-[#e5e7eb]">Model Stack Probabilities</div>
-              {aiReport.models.map((m) => (
-                <div key={m.model} className="flex items-center justify-between gap-2 num">
-                  <span className="font-sans text-[#94a3b8] truncate">{m.model}</span>
-                  <span>
-                    <span className="text-emerald-300">{m.pBull}%</span> ·{" "}
-                    <span className="text-slate-400">{m.pSide}%</span> ·{" "}
-                    <span className="text-rose-300">{m.pBear}%</span>
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <div className="rounded-lg bg-[#0b0e14] border border-[#1f2937] p-2.5 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-[#e5e7eb]">Out-of-Sample (30% Unseen)</span>
-                <span className="num text-[10px] text-[#94a3b8]">N={aiReport.validation.testCount}</span>
-              </div>
-              <dl className="grid grid-cols-2 gap-x-3 gap-y-1 num text-[10px]">
-                <div className="flex justify-between">
-                  <dt className="font-sans text-[#94a3b8]">Accuracy</dt>
-                  <dd className="font-bold text-sky-300">{aiReport.validation.directionalAccuracyPct}%</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="font-sans text-[#94a3b8]">Brier</dt>
-                  <dd className="font-bold text-[#e5e7eb]">{aiReport.validation.brierScore}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="font-sans text-[#94a3b8]">BUY Prec.</dt>
-                  <dd className="text-emerald-300">{aiReport.validation.buyPrecisionPct !== null ? `${aiReport.validation.buyPrecisionPct}%` : "—"}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="font-sans text-[#94a3b8]">SELL Prec.</dt>
-                  <dd className="text-rose-300">{aiReport.validation.sellPrecisionPct !== null ? `${aiReport.validation.sellPrecisionPct}%` : "—"}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="font-sans text-[#94a3b8]">LogReg</dt>
-                  <dd className="text-[#cbd5e1]">{aiReport.validation.logRegAccuracyPct}%</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="font-sans text-[#94a3b8]">Boosted</dt>
-                  <dd className="text-[#cbd5e1]">{aiReport.validation.boostAccuracyPct}%</dd>
-                </div>
-              </dl>
+          {/* Top 6 Driving Features */}
+          <div className="rounded-lg bg-[#0b0e14] border border-[#1f2937] p-2.5 space-y-1.5">
+            <div className="text-[11px] font-semibold text-[#e5e7eb]">Top Model Driving Features</div>
+            <div className="space-y-1">
+              {aiReport.topFeatures.map((f) => {
+                const maxW = Math.max(1, ...aiReport.topFeatures.map((x) => Math.abs(x.weight)));
+                const widthPct = Math.min(100, (Math.abs(f.weight) / maxW) * 100);
+                const bull = f.weight >= 0;
+                return (
+                  <div key={f.feature} className="grid grid-cols-12 items-center gap-2 text-[10px] num">
+                    <span className="col-span-4 font-sans text-[#cbd5e1] truncate">{f.feature}</span>
+                    <div className="col-span-5 h-1.5 rounded-full bg-[#1f2937] overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${bull ? "bg-emerald-400" : "bg-rose-400"}`}
+                        style={{ width: `${widthPct}%` }}
+                      />
+                    </div>
+                    <span className={`col-span-3 text-right ${bull ? "text-emerald-300" : "text-rose-300"}`}>
+                      {bull ? "+" : ""}
+                      {f.weight.toFixed(1)}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
           <p className="text-[10px] text-[#8494ab] leading-snug">
-            Probabilities are trained live on the loaded historical bars (triple-barrier SL-first check, 70/30 chronological split) — experimental research output, not guaranteed returns or SEBI-registered advice.
+            5 models trained live on loaded bars (standardized 18 causal features, triple-barrier SL-first check, 70/30 chronological split, Brier-optimal auto-weights + temperature scaling). Experimental research output — not guaranteed returns.
           </p>
         </div>
       )}
 
-      {/* TAB 2: BACKTESTING LABORATORY */}
+      {/* TAB 2: FUNDAMENTALS & VALUE AI */}
+      {tab === "fundamentals" && (
+        <div className="space-y-3">
+          {!fundamentals ? (
+            <div className="rounded-lg bg-[#0b0e14] border border-[#1f2937] p-4 text-center text-[11px] text-[#94a3b8]">
+              Open <strong>Scan → Value AI</strong> to fetch live fundamentals on demand for {symbol}.
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              <div className="rounded-xl bg-[#0b0e14] border border-[#1f2937] p-3 flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/18 border border-emerald-400/45 text-emerald-200 text-[10px] font-bold">
+                      {fundamentals.verdictLabel}
+                    </span>
+                    {fundamentals.marketCapCr !== null && (
+                      <span className="num text-[10px] text-[#94a3b8]">
+                        MCap {formatCrores(fundamentals.marketCapCr)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-[#cbd5e1] mt-1 flex items-center gap-1 truncate">
+                    <Building2 className="w-3 h-3 text-sky-400 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{fundamentals.workingCategory}</span>
+                  </div>
+                </div>
+                <div className="text-right shrink-0 num">
+                  <div className="text-[9px] font-sans text-[#94a3b8] uppercase">Value AI</div>
+                  <div className="text-xl font-black text-emerald-300 leading-none">
+                    {fundamentals.valueScore}
+                    <span className="text-[10px] text-[#64748b]">/100</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 num text-[11px]">
+                <div className="rounded bg-[#0b0e14] border border-[#1f2937] p-2">
+                  <div className="text-[9px] font-sans text-[#94a3b8]">BOOK VALUE / P/B</div>
+                  <div className="font-bold text-sky-300">
+                    {fundamentals.bookValue !== null ? `₹${fundamentals.bookValue.toFixed(0)}` : "—"} ·{" "}
+                    {fundamentals.pb !== null ? `${fundamentals.pb.toFixed(2)}x` : "—"}
+                  </div>
+                </div>
+                <div className="rounded bg-[#0b0e14] border border-[#1f2937] p-2">
+                  <div className="text-[9px] font-sans text-[#94a3b8]">FAIR VALUE (MOS)</div>
+                  <div className="font-bold text-emerald-300">
+                    {fundamentals.fairValue !== null ? `₹${formatPrice(fundamentals.fairValue)}` : "—"}
+                    {fundamentals.marginOfSafetyPct !== null && (
+                      <span className="text-[10px] ml-1">
+                        ({fundamentals.marginOfSafetyPct > 0 ? "+" : ""}
+                        {fundamentals.marginOfSafetyPct}%)
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="rounded bg-[#0b0e14] border border-[#1f2937] p-2">
+                  <div className="text-[9px] font-sans text-[#94a3b8]">P/E → FWD P/E</div>
+                  <div className="font-bold text-[#e5e7eb]">
+                    {fundamentals.trailingPe !== null ? fundamentals.trailingPe.toFixed(1) : "—"} →{" "}
+                    {fundamentals.forwardPe !== null ? fundamentals.forwardPe.toFixed(1) : "—"}
+                  </div>
+                </div>
+                <div className="rounded bg-[#0b0e14] border border-[#1f2937] p-2">
+                  <div className="text-[9px] font-sans text-[#94a3b8]">ROE / TARGET</div>
+                  <div className="font-bold text-[#e5e7eb]">
+                    {fundamentals.roePct !== null ? `${fundamentals.roePct.toFixed(1)}%` : "—"} /{" "}
+                    <span className="text-sky-300">
+                      {fundamentals.targetMeanPrice !== null ? `₹${fundamentals.targetMeanPrice.toFixed(0)}` : "—"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {fundamentals.summary && (
+                <p className="text-[11px] text-[#94a3b8] leading-relaxed bg-[#0b0e14] border border-[#1f2937] rounded-md p-2.5">
+                  {fundamentals.summary}
+                </p>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px]">
+                {fundamentals.strengths.length > 0 && (
+                  <div className="rounded-md bg-emerald-500/8 border border-emerald-500/25 p-2 space-y-1">
+                    <div className="font-bold text-emerald-300 flex items-center gap-1">
+                      <ShieldCheck className="w-3 h-3" aria-hidden="true" /> Strengths
+                    </div>
+                    {fundamentals.strengths.map((s) => (
+                      <div key={s} className="text-[#cbd5e1]">• {s}</div>
+                    ))}
+                  </div>
+                )}
+                {fundamentals.risks.length > 0 && (
+                  <div className="rounded-md bg-amber-500/8 border border-amber-500/25 p-2 space-y-1">
+                    <div className="font-bold text-amber-300 flex items-center gap-1">
+                      <AlertTriangle className="w-3 h-3" aria-hidden="true" /> Risks
+                    </div>
+                    {fundamentals.risks.map((r) => (
+                      <div key={r} className="text-[#cbd5e1]">• {r}</div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 3: BACKTESTING LABORATORY */}
       {tab === "backtest" && backtest && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -458,7 +654,7 @@ export function AILabPanel({
         </div>
       )}
 
-      {/* TAB 3: SELF-LEARNING ACCURACY JOURNAL */}
+      {/* TAB 4: SELF-LEARNING ACCURACY JOURNAL */}
       {tab === "journal" && (
         <div className="space-y-3">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 num text-[11px]">

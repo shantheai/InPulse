@@ -11,11 +11,14 @@ import {
 } from "lucide-react";
 import type {
   Exchange,
+  InstrumentInfo,
+  Quote,
   ScannerRow,
   SignalRecord,
   SignalStats,
   SignalStatus,
 } from "../types/contracts";
+import { ValueAIScreener } from "../components/ValueAIScreener";
 import { api } from "../lib/api";
 import {
   biasColorClass,
@@ -35,11 +38,14 @@ import {
 
 export interface ScannerViewProps {
   liveSignals: SignalRecord[];
+  quotes?: Quote[];
+  universe?: InstrumentInfo[];
+  initialMode?: ScannerMode;
   onOpenSymbol: (symbol: string, exchange?: Exchange) => void;
   onNotifyError: (title: string, message: string) => void;
 }
 
-type ScannerMode = "LIVE" | "MASTER";
+export type ScannerMode = "LIVE" | "VALUE" | "MASTER";
 
 type SortKey =
   | "symbol"
@@ -115,8 +121,18 @@ function signalBadgeClass(status: SignalStatus): string {
   }
 }
 
-export function ScannerView({ liveSignals, onOpenSymbol, onNotifyError }: ScannerViewProps) {
-  const [scannerMode, setScannerMode] = useState<ScannerMode>("LIVE");
+export function ScannerView({
+  liveSignals,
+  quotes = [],
+  universe = [],
+  initialMode = "LIVE",
+  onOpenSymbol,
+  onNotifyError,
+}: ScannerViewProps) {
+  const [scannerMode, setScannerMode] = useState<ScannerMode>(initialMode);
+  useEffect(() => {
+    setScannerMode(initialMode);
+  }, [initialMode]);
   const [masterQuery, setMasterQuery] = useState("");
   const [masterSeries, setMasterSeries] = useState<"ALL" | SecuritySeriesClass>("ALL");
   const [rows, setRows] = useState<ScannerRow[]>([]);
@@ -325,10 +341,20 @@ export function ScannerView({ liveSignals, onOpenSymbol, onNotifyError }: Scanne
             </button>
             <button
               type="button"
+              onClick={() => setScannerMode("VALUE")}
+              aria-pressed={scannerMode === "VALUE"}
+              className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                scannerMode === "VALUE" ? "bg-emerald-500/22 text-emerald-200" : "text-[#94a3b8] hover:text-[#e5e7eb]"
+              }`}
+            >
+              Value AI
+            </button>
+            <button
+              type="button"
               onClick={() => setScannerMode("MASTER")}
               aria-pressed={scannerMode === "MASTER"}
               className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                scannerMode === "MASTER" ? "bg-emerald-500/20 text-emerald-300" : "text-[#94a3b8] hover:text-[#e5e7eb]"
+                scannerMode === "MASTER" ? "bg-purple-500/20 text-purple-200" : "text-[#94a3b8] hover:text-[#e5e7eb]"
               }`}
             >
               All NSE ({NSE_MASTER_COUNTS.total.toLocaleString("en-IN")})
@@ -364,7 +390,9 @@ export function ScannerView({ liveSignals, onOpenSymbol, onNotifyError }: Scanne
         </div>
       </div>
 
-      {scannerMode === "MASTER" ? (
+      {scannerMode === "VALUE" ? (
+        <ValueAIScreener quotes={quotes} universe={universe} onOpenSymbol={onOpenSymbol} />
+      ) : scannerMode === "MASTER" ? (
         <section className="terminal-panel flex flex-col min-w-0">
           <div className="p-3 border-b border-[#1f2937] space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">

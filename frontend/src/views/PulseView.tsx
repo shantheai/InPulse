@@ -2,9 +2,11 @@ import { useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeftRight,
+  ArrowRight,
   BarChart3,
   Flame,
   Globe2,
+  Sparkles,
   TrendingDown,
   TrendingUp,
   Zap,
@@ -16,6 +18,7 @@ import type {
   SectorPerformance,
   SpreadRow,
 } from "../types/contracts";
+import { getSnapshotFundamentals } from "../lib/fundamentalsEngine";
 import {
   deltaColorClass,
   formatCrores,
@@ -31,6 +34,7 @@ export interface PulseViewProps {
   snapshot: MarketSnapshot;
   flashMap: Record<string, "up" | "down">;
   onOpenSymbol: (symbol: string, exchange?: Exchange) => void;
+  onOpenValueAI?: () => void;
 }
 
 function heatTileColors(pct: number): string {
@@ -160,10 +164,18 @@ function MoverTable({
   );
 }
 
-export function PulseView({ snapshot, flashMap, onOpenSymbol }: PulseViewProps) {
+export function PulseView({ snapshot, flashMap, onOpenSymbol, onOpenValueAI }: PulseViewProps) {
   const [selectedSector, setSelectedSector] = useState<string | null>(null);
 
   const { breadth, gift_nifty: giftNifty, fii_dii: fiiDii, sectors, spreads } = snapshot;
+
+  const topValuePicks = useMemo(() => {
+    const pMap = new Map<string, number>();
+    for (const q of snapshot.quotes) {
+      if (q.exchange === "NSE" || !pMap.has(q.symbol)) pMap.set(q.symbol, q.ltp);
+    }
+    return getSnapshotFundamentals([], pMap).slice(0, 3);
+  }, [snapshot.quotes]);
 
   const advancePct = useMemo(() => {
     if (!breadth || breadth.total <= 0) return 50;
@@ -573,7 +585,7 @@ export function PulseView({ snapshot, flashMap, onOpenSymbol }: PulseViewProps) 
                       <td className="px-2 py-2 num text-right text-[#e5e7eb]">
                         ₹{formatPrice(row.bse_ltp)}
                         {isDelayed && (
-                          <span className="ml-1.5 px-1 py-0.5 rounded bg-purple-500/20 text-purple-200 border border-purple-400/35 text-[9px] font-semibold">
+                          <span className="ml-1.5 px-1 py-0.5 rounded bg-purple-500/20 text-purple-200 border border-purple-400/35 text-[9px] font-semibold whitespace-nowrap inline-block">
                             15m del
                           </span>
                         )}
@@ -615,6 +627,72 @@ export function PulseView({ snapshot, flashMap, onOpenSymbol }: PulseViewProps) 
               )}
             </tbody>
           </table>
+        </div>
+      </section>
+
+      {/* AI Value Picks Preview Card */}
+      <section className="terminal-panel p-3.5 space-y-2.5" aria-label="AI Undervalued Stock Picks">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#e5e7eb] flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+              Value AI · Top Undervalued Picks
+            </h2>
+            <p className="text-[11px] text-[#94a3b8]">
+              Ranked by Book Value (P/B), Graham Fair Value, ROE, Debt, Growth &amp; Sector Norms
+            </p>
+          </div>
+          {onOpenValueAI && (
+            <button
+              type="button"
+              onClick={onOpenValueAI}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-500/18 border border-emerald-400/40 text-emerald-200 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+            >
+              Full Value AI Screener
+              <ArrowRight className="w-3 h-3" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+          {topValuePicks.map((pick) => (
+            <button
+              key={pick.symbol}
+              type="button"
+              onClick={() => onOpenSymbol(pick.symbol, "NSE")}
+              className="text-left rounded-lg bg-[#0b0e14] border border-[#1f2937] hover:border-emerald-400/45 p-2.5 space-y-1.5 transition-colors cursor-pointer"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="num text-xs font-extrabold text-[#e5e7eb]">{pick.symbol}</span>
+                    <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/18 border border-emerald-400/40 text-emerald-200 text-[9px] font-bold">
+                      {pick.verdictLabel}
+                    </span>
+                  </div>
+                  <div className="text-[10px] text-[#94a3b8] truncate">{pick.workingCategory}</div>
+                </div>
+                <span className="num text-base font-black text-emerald-300 shrink-0">{pick.valueScore}</span>
+              </div>
+              <div className="grid grid-cols-3 gap-1 num text-[10px]">
+                <div>
+                  <span className="font-sans text-[#64748b] block">P/B</span>
+                  <span className="text-sky-300 font-semibold">{pick.pb !== null ? `${pick.pb.toFixed(2)}x` : "—"}</span>
+                </div>
+                <div>
+                  <span className="font-sans text-[#64748b] block">ROE</span>
+                  <span className="text-[#e5e7eb] font-semibold">{pick.roePct !== null ? `${pick.roePct.toFixed(1)}%` : "—"}</span>
+                </div>
+                <div>
+                  <span className="font-sans text-[#64748b] block">Safety</span>
+                  <span className="text-emerald-300 font-semibold">
+                    {pick.marginOfSafetyPct !== null
+                      ? `${pick.marginOfSafetyPct > 0 ? "+" : ""}${pick.marginOfSafetyPct.toFixed(0)}%`
+                      : "—"}
+                  </span>
+                </div>
+              </div>
+            </button>
+          ))}
         </div>
       </section>
     </div>

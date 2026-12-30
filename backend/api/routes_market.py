@@ -303,3 +303,25 @@ async def get_security_master(
         if len(filtered) >= limit:
             break
     return JSONResponse(content=sanitize_for_json({"total": len(all_rows), "count": len(filtered), "items": filtered}))
+
+
+@router.get("/fundamentals")
+async def get_all_fundamentals(refresh: int = Query(default=0)) -> JSONResponse:
+    import asyncio
+    from backend.services.fundamentals import fetch_all_fundamentals
+
+    payload = await asyncio.to_thread(fetch_all_fundamentals, bool(refresh))
+    return JSONResponse(content=sanitize_for_json(payload))
+
+
+@router.get("/fundamentals/{symbol}")
+async def get_stock_fundamental(symbol: str) -> JSONResponse:
+    import asyncio
+    from backend.services.fundamentals import fetch_single_fundamental
+
+    canon, _ = config.resolve_symbol_alias(symbol)
+    rec = await asyncio.to_thread(fetch_single_fundamental, canon)
+    if rec is None:
+        raise HTTPException(status_code=404, detail=f"Fundamentals unavailable for {canon}.")
+    return JSONResponse(content=sanitize_for_json(rec))
+
