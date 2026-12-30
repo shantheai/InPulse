@@ -271,3 +271,11 @@ async def get_spreads(request: Request) -> JSONResponse:
             }
         )
     )
+
+
+@router.get("/news")
+async def get_corporate_news(refresh: int = Query(default=0)) -> JSONResponse:
+    from backend.services.news_fetcher import fetch_corporate_news
+
+    payload = await fetch_corporate_news(force=bool(refresh))
+    return JSONResponse(content=sanitize_for_json(payload))

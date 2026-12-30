@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import {
   Activity,
   CandlestickChart,
+  Newspaper,
   Radar,
   Settings2,
   ShieldAlert,
@@ -10,7 +11,7 @@ import type { IndexQuote, MarketClockInfo, ProvenanceMeta } from "../types/contr
 import type { ConnectionState } from "../lib/wsClient";
 import { IndexRibbon } from "./IndexRibbon";
 
-export type ViewId = "pulse" | "terminal" | "scanner" | "risk" | "settings";
+export type ViewId = "pulse" | "terminal" | "scanner" | "news" | "risk" | "settings";
 
 export interface ShellProps {
   activeView: ViewId;
@@ -40,8 +41,9 @@ const NAV_ITEMS: NavItem[] = [
   { id: "pulse", keyHint: "1", label: "Market Pulse", shortLabel: "Pulse", icon: Activity },
   { id: "terminal", keyHint: "2", label: "Live Terminal", shortLabel: "Chart", icon: CandlestickChart },
   { id: "scanner", keyHint: "3", label: "Scanner & Signals", shortLabel: "Scan", icon: Radar },
-  { id: "risk", keyHint: "4", label: "Risk, Alerts & Paper", shortLabel: "Risk", icon: ShieldAlert },
-  { id: "settings", keyHint: "5", label: "Data & Settings", shortLabel: "Data", icon: Settings2 },
+  { id: "news", keyHint: "4", label: "High-Value News", shortLabel: "News", icon: Newspaper },
+  { id: "risk", keyHint: "5", label: "Risk, Alerts & Paper", shortLabel: "Risk", icon: ShieldAlert },
+  { id: "settings", keyHint: "6", label: "Data & Settings", shortLabel: "Data", icon: Settings2 },
 ];
 
 export function Shell({
@@ -128,7 +130,7 @@ export function Shell({
           Paper trading only; no real broker order execution.
         </p>
         <div className="flex items-center gap-3 text-[10px] text-[#8494ab] whitespace-nowrap">
-          <span>Shortcuts: / Search · 1–5 Views · Space Replay · R Refresh</span>
+          <span>Shortcuts: / Search · 1–6 Views · Space Replay · R Refresh</span>
           <span>
             Charts powered by{" "}
             <a
@@ -148,7 +150,7 @@ export function Shell({
         aria-label="Mobile navigation"
         className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#1f2937] bg-[#0b0e14]/98 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="grid grid-cols-5 h-14 px-1">
+        <div className="grid grid-cols-6 h-14 px-0.5">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeView === item.id;

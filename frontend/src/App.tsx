@@ -26,6 +26,7 @@ import { MAX_VISIBLE_TOASTS, ToastHost, type ToastItem, type ToastKind } from ".
 import { PulseView } from "./views/PulseView";
 import { TerminalView } from "./views/TerminalView";
 import { ScannerView } from "./views/ScannerView";
+import { NewsView } from "./views/NewsView";
 import { RiskPaperView, type RiskPrefill } from "./views/RiskPaperView";
 import { SettingsView } from "./views/SettingsView";
 
@@ -482,8 +483,10 @@ export function App() {
       } else if (e.key === "3") {
         setActiveView("scanner");
       } else if (e.key === "4") {
-        setActiveView("risk");
+        setActiveView("news");
       } else if (e.key === "5") {
+        setActiveView("risk");
+      } else if (e.key === "6") {
         setActiveView("settings");
       } else if (e.key === "r" || e.key === "R") {
         e.preventDefault();
@@ -697,12 +700,20 @@ export function App() {
             onLoadInRiskCalc={handleLoadInRiskCalc}
             onQuickPaperTrade={handleQuickPaperTrade}
             onNotifyError={handleNotifyError}
+            capital={calcDefaults.capital}
+            riskPct={calcDefaults.riskPct}
           />
         ) : activeView === "scanner" ? (
           <ScannerView
             liveSignals={snapshot.signals}
             onOpenSymbol={handleOpenSymbol}
             onNotifyError={handleNotifyError}
+          />
+        ) : activeView === "news" ? (
+          <NewsView
+            universe={universe}
+            watchlists={watchlists}
+            onOpenSymbol={handleOpenSymbol}
           />
         ) : activeView === "risk" ? (
           <RiskPaperView

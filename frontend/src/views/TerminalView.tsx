@@ -53,6 +53,8 @@ export interface TerminalViewProps {
   onLoadInRiskCalc: (symbol: string, exchange: Exchange, setup: TradeSetup, ltp: number) => void;
   onQuickPaperTrade: (symbol: string, exchange: Exchange, setup: TradeSetup | null, ltp: number) => void;
   onNotifyError: (title: string, message: string) => void;
+  capital?: number;
+  riskPct?: number;
 }
 
 const TIMEFRAMES = ["1m", "5m", "15m"] as const;
@@ -181,6 +183,8 @@ export function TerminalView({
   onLoadInRiskCalc,
   onQuickPaperTrade,
   onNotifyError,
+  capital,
+  riskPct,
 }: TerminalViewProps) {
   const [candlesData, setCandlesData] = useState<CandleResponse | null>(null);
   const [detail, setDetail] = useState<QuoteDetail | null>(null);
@@ -499,7 +503,7 @@ export function TerminalView({
             )}
           </div>
 
-          {/* Smart Prediction Suite (MTF Matrix, 8-pt Checklist, Patterns, ATR Ladder, Levels, Fibs) */}
+          {/* Smart Prediction Suite (Call Sheet, Pro TA, SMC, ATR Ladder, Levels, Fibs) */}
           <PredictionToolsPanel
             symbol={symbol}
             exchange={exchange}
@@ -511,8 +515,13 @@ export function TerminalView({
                 ? candlesData.bars[candlesData.bars.length - 1]!.close
                 : ltp
             }
+            capital={capital}
+            riskPct={riskPct}
             onLoadPlaybook={(playbookSetup) =>
               onLoadInRiskCalc(symbol, exchange, playbookSetup, ltp)
+            }
+            onPaperTradeCall={(callSetup) =>
+              onQuickPaperTrade(symbol, exchange, callSetup, ltp)
             }
           />
 
