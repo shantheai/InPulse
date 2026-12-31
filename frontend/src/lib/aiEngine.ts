@@ -40,6 +40,8 @@ export interface ValidationMetrics {
   calibrationTemp: number;
   baselineUniformBrier: number;
   brierSkillPct: number; // positive = beats uniform coin-flip calibration
+  purgedCount: number;
+  embargoBars: number;
 }
 
 export interface ModelProbabilityBreakdown {
@@ -676,12 +678,16 @@ export function runAIPredictionEngine(params: {
   }
   if (XRaw.length < 24) return null;
 
-  // Strict chronological 70/30 out-of-sample split (ZERO look-ahead leakage)
-  const splitIdx = Math.floor(XRaw.length * 0.7);
-  const XTrainRaw = XRaw.slice(0, splitIdx);
-  const yTrain = y.slice(0, splitIdx);
-  const XTestRaw = XRaw.slice(splitIdx);
-  const yTest = y.slice(splitIdx);
+  // Strict Purged & Embargoed chronological 70/30 split (ZERO overlapping horizon leakage)
+  const rawSplitIdx = Math.floor(XRaw.length * 0.7);
+  const embargoBars = Math.max(primaryHorizon, Math.floor(XRaw.length * 0.02));
+  const purgeEnd = Math.max(18, rawSplitIdx - primaryHorizon);
+  const testStart = Math.min(XRaw.length - 8, rawSplitIdx + embargoBars);
+  const purgedCount = Math.max(0, rawSplitIdx - purgeEnd);
+  const XTrainRaw = XRaw.slice(0, purgeEnd);
+  const yTrain = y.slice(0, purgeEnd);
+  const XTestRaw = XRaw.slice(testStart);
+  const yTest = y.slice(testStart);
 
   const valScaler = fitScaler(XTrainRaw);
   const XTrain = transformMatrix(valScaler, XTrainRaw);
@@ -801,6 +807,8 @@ export function runAIPredictionEngine(params: {
     calibrationTemp: bestTemp,
     baselineUniformBrier: uniformBrier,
     brierSkillPct,
+    purgedCount,
+    embargoBars,
   };
 
   // Retrain final production 5-model ensemble on all labeled historical bars

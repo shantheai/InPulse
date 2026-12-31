@@ -283,6 +283,7 @@ async def get_corporate_news(refresh: int = Query(default=0)) -> JSONResponse:
 
 @router.get("/security-master")
 async def get_security_master(
+    request: Request,
     q: str = Query(default=""),
     series: str = Query(default="ALL"),
     limit: int = Query(default=100, ge=1, le=3000),
@@ -290,19 +291,38 @@ async def get_security_master(
 ) -> JSONResponse:
     from backend.services.security_master import fetch_security_master
 
-    all_rows = await fetch_security_master(force=bool(refresh))
-    ql = q.strip().lower()
-    sf = series.strip().upper()
-    filtered = []
-    for row in all_rows:
-        if sf != "ALL" and row["series_class"] != sf:
-            continue
-        if ql and ql not in row["symbol"].lower() and ql not in row["company_name"].lower() and ql not in (row["isin"] or "").lower():
-            continue
-        filtered.append(row)
-        if len(filtered) >= limit:
-            break
-    return JSONResponse(content=sanitize_for_json({"total": len(all_rows), "count": len(filtered), "items": filtered}))
+    ctx = _get_ctx(request)
+    counts = ctx.db.get_security_master_counts()
+    if refresh or counts["total"] == 0:
+        all_rows = await fetch_security_master(force=bool(refresh))
+        if all_rows:
+            ctx.db.upsert_security_master(all_rows)
+            counts = ctx.db.get_security_master_counts()
+    filtered = ctx.db.search_security_master(q=q, series=series, limit=limit)
+    return JSONResponse(
+        content=sanitize_for_json({
+            "total": counts["total"],
+            "counts": counts,
+            "count": len(filtered),
+            "items": filtered,
+            "storage": "SQLITE_SECURITY_MASTER",
+        })
+    )
+
+
+@router.post("/security-master/sync")
+async def sync_security_master(request: Request) -> JSONResponse:
+    from backend.services.security_master import fetch_security_master
+
+    ctx = _get_ctx(request)
+    rows = await fetch_security_master(force=True)
+    upserted = ctx.db.upsert_security_master(rows) if rows else 0
+    return JSONResponse(
+        content=sanitize_for_json({
+            "synced": upserted,
+            "counts": ctx.db.get_security_master_counts(),
+        })
+    )
 
 
 @router.get("/fundamentals")

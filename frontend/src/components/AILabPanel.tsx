@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Activity,
   AlertTriangle,
@@ -26,6 +26,7 @@ import {
   summarizeTracker,
   type SavedPredictionRecord,
 } from "../lib/predictionTracker";
+import { resolveApiUrl, shouldUseLocalEngine } from "../lib/serverConfig";
 import { formatCrores, formatPrice, formatSignedINR } from "../lib/format";
 
 export interface AILabPanelProps {
@@ -86,6 +87,41 @@ export function AILabPanel({
   const [rrTarget, setRrTarget] = useState<number>(1.6);
   const [savedLog, setSavedLog] = useState<SavedPredictionRecord[]>(() => getSavedPredictions());
   const [loggedNote, setLoggedNote] = useState<string | null>(null);
+  const [backendMl, setBackendMl] = useState<{
+    model_version: string;
+    action: "BUY" | "SELL" | "WAIT";
+    p_bull: number;
+    p_bear: number;
+    p_side: number;
+    purged_cv: {
+      total_purged_samples?: number;
+      embargo_bars?: number;
+      ensemble_accuracy_pct?: number;
+      ensemble_brier?: number;
+      n_splits?: number;
+    };
+  } | null>(null);
+
+  useEffect(() => {
+    if (shouldUseLocalEngine()) {
+      setBackendMl(null);
+      return;
+    }
+    const ctrl = new AbortController();
+    fetch(resolveApiUrl(`/api/ai/predict/${encodeURIComponent(symbol)}?exchange=${exchange}&tf=${timeframe}`), {
+      signal: ctrl.signal,
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (json && typeof json.model_version === "string") {
+          setBackendMl(json);
+        }
+      })
+      .catch(() => {
+        setBackendMl(null);
+      });
+    return () => ctrl.abort();
+  }, [symbol, exchange, timeframe]);
 
   const baseTfMinutes = timeframe === "1m" ? 1 : timeframe === "15m" ? 15 : timeframe === "30m" ? 30 : 5;
 
@@ -198,6 +234,32 @@ export function AILabPanel({
       {/* TAB 1: 5-MODEL STACKED AI FORECAST */}
       {tab === "predict" && aiReport && (
         <div className="space-y-3">
+          {backendMl && (
+            <div className="rounded-lg bg-sky-500/10 border border-sky-400/35 px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[10px] num">
+              <div className="flex items-center gap-1.5 font-sans">
+                <span className="font-bold text-sky-300">Backend ML ({backendMl.model_version})</span>
+                <span
+                  className={`px-1.5 py-0.5 rounded font-bold text-[9px] ${
+                    backendMl.action === "BUY"
+                      ? "bg-emerald-500/20 text-emerald-300"
+                      : backendMl.action === "SELL"
+                        ? "bg-rose-500/20 text-rose-300"
+                        : "bg-slate-700/50 text-slate-200"
+                  }`}
+                >
+                  {backendMl.action}
+                </span>
+                <span className="num text-[#cbd5e1]">
+                  {backendMl.p_bull}/{backendMl.p_side}/{backendMl.p_bear}%
+                </span>
+              </div>
+              <span className="text-[#94a3b8]">
+                Purged CV Acc {backendMl.purged_cv.ensemble_accuracy_pct ?? "—"}% · Brier{" "}
+                {backendMl.purged_cv.ensemble_brier ?? "—"} · Purged{" "}
+                {backendMl.purged_cv.total_purged_samples ?? 0}
+              </span>
+            </div>
+          )}
           {/* 3-Class Probability Hero (sums to 100%) */}
           <div className="rounded-xl bg-[#0b0e14] border border-[#1f2937] p-3 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -314,8 +376,8 @@ export function AILabPanel({
           <div className="rounded-lg bg-[#0b0e14] border border-[#1f2937] p-2 space-y-1.5 overflow-x-auto">
             <div className="flex items-center justify-between gap-2 text-[11px]">
               <span className="font-semibold text-[#e5e7eb]">5-Model Brier-Optimal Stack</span>
-              <span className="num text-[10px] text-[#94a3b8] shrink-0">
-                OOS N={aiReport.validation.testCount} (Train {aiReport.validation.trainCount})
+              <span className="num text-[9.5px] text-[#94a3b8] shrink-0">
+                OOS N={aiReport.validation.testCount} · Purged {aiReport.validation.purgedCount} · Emb {aiReport.validation.embargoBars}
               </span>
             </div>
             <table className="w-full text-[9.5px] border-collapse num">

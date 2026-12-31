@@ -1,0 +1,33 @@
+{
+  "active_version": "v20261231-040049",
+  "history": [
+    {
+      "model_version": "v20261231-040049",
+      "trained_at": "2026-12-31T04:00:49.455997+00:00",
+      "promoted": true,
+      "ensemble_brier": 0.6518,
+      "incumbent_brier": null,
+      "ensemble_accuracy": 0.4266,
+      "brier_skill_pct": 2.24,
+      "sample_count": 16170,
+      "symbols_count": 10,
+      "n_splits": 4,
+      "total_purged_samples": 120,
+      "data_source": "YAHOO_5M_HISTORICAL"
+    },
+    {
+      "model_version": "v20261231-035814",
+      "trained_at": "2026-12-31T03:58:14.215138+00:00",
+      "promoted": true,
+      "ensemble_brier": 0.6516,
+      "incumbent_brier": null,
+      "ensemble_accuracy": 0.4269,
+      "brier_skill_pct": 2.26,
+      "sample_count": 16170,
+      "symbols_count": 10,
+      "n_splits": 4,
+      "total_purged_samples": 12,
+      "data_source": "YAHOO_5M_HISTORICAL"
+    }
+  ]
+}

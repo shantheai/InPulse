@@ -193,6 +193,45 @@ CREATE TABLE IF NOT EXISTS app_settings (
     updated_at_ms INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS security_master (
+    isin TEXT PRIMARY KEY,
+    symbol TEXT NOT NULL,
+    bse_code TEXT,
+    company_name TEXT NOT NULL,
+    exchange TEXT NOT NULL DEFAULT 'NSE',
+    series TEXT NOT NULL DEFAULT 'EQ',
+    series_class TEXT NOT NULL DEFAULT 'EQ',
+    lot_size INTEGER NOT NULL DEFAULT 1,
+    sector TEXT NOT NULL DEFAULT 'NSE Equity',
+    is_fno INTEGER NOT NULL DEFAULT 0,
+    intraday_eligible INTEGER NOT NULL DEFAULT 1,
+    trading_status TEXT NOT NULL DEFAULT 'ACTIVE',
+    updated_at_ms INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS ai_predictions (
+    id TEXT PRIMARY KEY,
+    symbol TEXT NOT NULL,
+    exchange TEXT NOT NULL DEFAULT 'NSE',
+    horizon TEXT NOT NULL DEFAULT '15m',
+    horizon_bars INTEGER NOT NULL DEFAULT 3,
+    model_version TEXT NOT NULL,
+    action TEXT NOT NULL,
+    p_bull REAL NOT NULL,
+    p_bear REAL NOT NULL,
+    p_side REAL NOT NULL,
+    entry_price REAL NOT NULL,
+    target_price REAL NOT NULL,
+    stop_loss REAL NOT NULL,
+    outcome TEXT NOT NULL DEFAULT 'PENDING',
+    resolved_price REAL,
+    pnl_pct REAL,
+    created_at_ms INTEGER NOT NULL,
+    expires_at_ms INTEGER NOT NULL,
+    resolved_at_ms INTEGER,
+    source TEXT NOT NULL DEFAULT 'BACKEND_ML'
+);
+
 CREATE INDEX IF NOT EXISTS idx_watchlist_items_wl ON watchlist_items(watchlist_id, sort_order);
 CREATE INDEX IF NOT EXISTS idx_alert_rules_enabled ON alert_rules(enabled, symbol);
 CREATE INDEX IF NOT EXISTS idx_triggered_alerts_ms ON triggered_alerts(triggered_at_ms DESC);
@@ -201,6 +240,10 @@ CREATE INDEX IF NOT EXISTS idx_signals_lookup ON signals(symbol, setup_type, dir
 CREATE INDEX IF NOT EXISTS idx_candles_lookup ON candles(symbol, exchange, tf, ts DESC);
 CREATE INDEX IF NOT EXISTS idx_paper_positions_status ON paper_positions(status, opened_at_ms DESC);
 CREATE INDEX IF NOT EXISTS idx_paper_orders_pos ON paper_orders(position_id, executed_at_ms DESC);
+CREATE INDEX IF NOT EXISTS idx_sec_master_symbol ON security_master(symbol);
+CREATE INDEX IF NOT EXISTS idx_sec_master_series ON security_master(series_class, intraday_eligible);
+CREATE INDEX IF NOT EXISTS idx_ai_pred_status ON ai_predictions(outcome, created_at_ms DESC);
+CREATE INDEX IF NOT EXISTS idx_ai_pred_sym ON ai_predictions(symbol, created_at_ms DESC);
 """
 
 
@@ -230,12 +273,65 @@ class Database:
         return conn
 
     def init_schema(self) -> None:
-        """Create all 9 tables idempotently and seed default watchlists if empty."""
+        """Create all 11 tables idempotently and seed watchlists + 2,669-stock security master if empty."""
         with self._lock:
             conn = self._connect()
             conn.executescript(SCHEMA_SQL)
             conn.commit()
             self._seed_default_watchlists(conn)
+            self._seed_security_master(conn)
+
+    def _seed_security_master(self, conn: sqlite3.Connection) -> None:
+        count_row = conn.execute("SELECT COUNT(*) AS cnt FROM security_master").fetchone()
+        if count_row and int(count_row["cnt"]) > 0:
+            return
+        master_path = Path(__file__).resolve().parents[1] / "frontend" / "src" / "lib" / "localEngine" / "nseMasterData.json"
+        if not master_path.exists():
+            return
+        try:
+            raw_rows = json.loads(master_path.read_text(encoding="utf-8"))
+        except Exception:
+            return
+        core_by_sym = {str(item["symbol"]).upper(): item for item in config.UNIVERSE_STOCKS}
+        now_ms = utc_ms_now()
+        payload = []
+        for entry in raw_rows:
+            if not isinstance(entry, list) or len(entry) < 5:
+                continue
+            sym = str(entry[0]).strip().upper()
+            name = str(entry[1]).strip()
+            series = str(entry[2]).strip().upper()
+            isin = str(entry[3]).strip().upper()
+            lot = int(entry[4] or 1)
+            s_class = "EQ" if series == "EQ" else ("BE" if series in ("BE", "BZ") else ("SME" if series in ("SM", "ST", "SZ") else "OTHER"))
+            core = core_by_sym.get(sym)
+            payload.append((
+                isin,
+                sym,
+                core.get("bse_code") if core else None,
+                name,
+                "NSE",
+                series,
+                s_class,
+                lot,
+                str(core.get("sector", "NSE Equity")) if core else "NSE Equity",
+                1 if (core and core.get("is_fno")) else 0,
+                1 if s_class == "EQ" else 0,
+                "ACTIVE",
+                now_ms,
+            ))
+        if payload:
+            conn.executemany(
+                """
+                INSERT OR IGNORE INTO security_master (
+                    isin, symbol, bse_code, company_name, exchange, series,
+                    series_class, lot_size, sector, is_fno, intraday_eligible,
+                    trading_status, updated_at_ms
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                payload,
+            )
+            conn.commit()
 
     def _seed_default_watchlists(self, conn: sqlite3.Connection) -> None:
         count_row = conn.execute("SELECT COUNT(*) AS cnt FROM watchlists").fetchone()
@@ -1108,3 +1204,271 @@ class Database:
     def save_settings(self, settings: AppSettings) -> AppSettings:
         self.set_kv("app_settings", settings.model_dump(mode="json"))
         return settings
+
+    # ------------------------------------------------------------------
+    # Dynamic Security Master (2,669+ ISIN-deduped NSE/BSE Equities)
+    # ------------------------------------------------------------------
+    def upsert_security_master(self, rows: list[dict[str, Any]]) -> int:
+        if not rows:
+            return 0
+        now_ms = utc_ms_now()
+        with self._lock:
+            conn = self._connect()
+            conn.executemany(
+                """
+                INSERT INTO security_master (
+                    isin, symbol, bse_code, company_name, exchange, series,
+                    series_class, lot_size, sector, is_fno, intraday_eligible,
+                    trading_status, updated_at_ms
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(isin) DO UPDATE SET
+                    symbol = excluded.symbol,
+                    bse_code = COALESCE(excluded.bse_code, security_master.bse_code),
+                    company_name = excluded.company_name,
+                    series = excluded.series,
+                    series_class = excluded.series_class,
+                    lot_size = excluded.lot_size,
+                    sector = CASE WHEN excluded.sector != 'NSE Equity' THEN excluded.sector ELSE security_master.sector END,
+                    is_fno = excluded.is_fno,
+                    intraday_eligible = excluded.intraday_eligible,
+                    trading_status = excluded.trading_status,
+                    updated_at_ms = excluded.updated_at_ms
+                """,
+                [
+                    (
+                        str(r.get("isin") or f"SYM:{r['symbol']}"),
+                        str(r["symbol"]).upper(),
+                        r.get("bse_code"),
+                        str(r.get("company_name") or r["symbol"]),
+                        str(r.get("exchange") or "NSE"),
+                        str(r.get("series") or "EQ"),
+                        str(r.get("series_class") or "EQ"),
+                        int(r.get("lot_size") or 1),
+                        str(r.get("sector") or "NSE Equity"),
+                        1 if r.get("is_fno") else 0,
+                        1 if r.get("intraday_eligible", True) else 0,
+                        str(r.get("trading_status") or "ACTIVE"),
+                        now_ms,
+                    )
+                    for r in rows
+                    if r.get("symbol")
+                ],
+            )
+            conn.commit()
+        return len(rows)
+
+    def get_security_master_counts(self) -> dict[str, int]:
+        with self._lock:
+            conn = self._connect()
+            total = int(conn.execute("SELECT COUNT(*) FROM security_master").fetchone()[0])
+            eq = int(conn.execute("SELECT COUNT(*) FROM security_master WHERE series_class = 'EQ'").fetchone()[0])
+            be = int(conn.execute("SELECT COUNT(*) FROM security_master WHERE series_class = 'BE'").fetchone()[0])
+            sme = int(conn.execute("SELECT COUNT(*) FROM security_master WHERE series_class = 'SME'").fetchone()[0])
+            fno = int(conn.execute("SELECT COUNT(*) FROM security_master WHERE is_fno = 1").fetchone()[0])
+            return {"total": total, "eq": eq, "be": be, "sme": sme, "fno": fno, "other": max(0, total - eq - be - sme)}
+
+    def search_security_master(
+        self, q: str = "", series: str = "ALL", limit: int = 100
+    ) -> list[dict[str, Any]]:
+        safe_limit = max(1, min(int(limit), 3000))
+        ql = f"%{q.strip().lower()}%"
+        sf = series.strip().upper()
+        sql = """
+            SELECT isin, symbol, bse_code, company_name, exchange, series,
+                   series_class, lot_size, sector, is_fno, intraday_eligible,
+                   trading_status, updated_at_ms
+            FROM security_master
+            WHERE (? = 'ALL' OR series_class = ?)
+              AND (? = '%%'
+                   OR LOWER(symbol) LIKE ?
+                   OR LOWER(company_name) LIKE ?
+                   OR LOWER(isin) LIKE ?
+                   OR LOWER(COALESCE(bse_code, '')) LIKE ?)
+            ORDER BY is_fno DESC, intraday_eligible DESC, symbol ASC
+            LIMIT ?
+        """
+        with self._lock:
+            conn = self._connect()
+            rows = conn.execute(sql, (sf, sf, ql, ql, ql, ql, ql, safe_limit)).fetchall()
+            out: list[dict[str, Any]] = []
+            for r in rows:
+                d = dict(r)
+                d["is_fno"] = bool(d["is_fno"])
+                d["intraday_eligible"] = bool(d["intraday_eligible"])
+                out.append(d)
+            return out
+
+    def get_security_by_symbol(self, symbol: str) -> Optional[dict[str, Any]]:
+        canon, _ = config.resolve_symbol_alias(symbol)
+        with self._lock:
+            conn = self._connect()
+            row = conn.execute(
+                "SELECT * FROM security_master WHERE UPPER(symbol) = ? LIMIT 1",
+                (canon,),
+            ).fetchone()
+            if not row:
+                return None
+            d = dict(row)
+            d["is_fno"] = bool(d["is_fno"])
+            d["intraday_eligible"] = bool(d["intraday_eligible"])
+            return d
+
+    # ------------------------------------------------------------------
+    # AI Prediction Journal & Self-Learning Calibration Metrics
+    # ------------------------------------------------------------------
+    def insert_ai_prediction(self, rec: dict[str, Any]) -> dict[str, Any]:
+        with self._lock:
+            conn = self._connect()
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO ai_predictions (
+                    id, symbol, exchange, horizon, horizon_bars, model_version,
+                    action, p_bull, p_bear, p_side, entry_price, target_price,
+                    stop_loss, outcome, resolved_price, pnl_pct, created_at_ms,
+                    expires_at_ms, resolved_at_ms, source
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    str(rec["id"]),
+                    str(rec["symbol"]).upper(),
+                    str(rec.get("exchange") or "NSE"),
+                    str(rec.get("horizon") or "15m"),
+                    int(rec.get("horizon_bars") or 3),
+                    str(rec.get("model_version") or "unknown"),
+                    str(rec["action"]),
+                    float(rec["p_bull"]),
+                    float(rec["p_bear"]),
+                    float(rec["p_side"]),
+                    float(rec["entry_price"]),
+                    float(rec["target_price"]),
+                    float(rec["stop_loss"]),
+                    str(rec.get("outcome") or "PENDING"),
+                    rec.get("resolved_price"),
+                    rec.get("pnl_pct"),
+                    int(rec["created_at_ms"]),
+                    int(rec["expires_at_ms"]),
+                    rec.get("resolved_at_ms"),
+                    str(rec.get("source") or "BACKEND_ML"),
+                ),
+            )
+            conn.commit()
+        return rec
+
+    def list_ai_predictions(self, limit: int = 100) -> list[dict[str, Any]]:
+        safe_limit = max(1, min(int(limit), 500))
+        with self._lock:
+            conn = self._connect()
+            rows = conn.execute(
+                "SELECT * FROM ai_predictions ORDER BY created_at_ms DESC LIMIT ?",
+                (safe_limit,),
+            ).fetchall()
+            return [dict(r) for r in rows]
+
+    def resolve_pending_ai_predictions(self, prices: dict[str, float]) -> int:
+        now_ms = utc_ms_now()
+        resolved_count = 0
+        with self._lock:
+            conn = self._connect()
+            rows = conn.execute(
+                "SELECT * FROM ai_predictions WHERE outcome = 'PENDING'"
+            ).fetchall()
+            for r in rows:
+                sym = str(r["symbol"]).upper()
+                ex = str(r["exchange"]).upper()
+                ltp = prices.get(f"{ex}:{sym}") or prices.get(sym)
+                if ltp is None or ltp <= 0:
+                    continue
+                entry = float(r["entry_price"])
+                tp = float(r["target_price"])
+                sl = float(r["stop_loss"])
+                action = str(r["action"])
+                exp_ms = int(r["expires_at_ms"])
+                outcome: Optional[str] = None
+                pnl_pct: Optional[float] = None
+                if action == "BUY":
+                    if ltp <= sl:
+                        outcome = "STOPPED_OUT"
+                    elif ltp >= tp:
+                        outcome = "TARGET_HIT"
+                    elif now_ms >= exp_ms:
+                        outcome = "EXPIRED_RIGHT" if ltp >= entry else "EXPIRED_WRONG"
+                    if outcome:
+                        pnl_pct = round(((ltp - entry) / max(0.01, entry)) * 100.0, 2)
+                elif action == "SELL":
+                    if ltp >= sl:
+                        outcome = "STOPPED_OUT"
+                    elif ltp <= tp:
+                        outcome = "TARGET_HIT"
+                    elif now_ms >= exp_ms:
+                        outcome = "EXPIRED_RIGHT" if ltp <= entry else "EXPIRED_WRONG"
+                    if outcome:
+                        pnl_pct = round(((entry - ltp) / max(0.01, entry)) * 100.0, 2)
+                elif now_ms >= exp_ms:
+                    move_pct = abs((ltp - entry) / max(0.01, entry)) * 100.0
+                    outcome = "EXPIRED_RIGHT" if move_pct < 0.35 else "EXPIRED_WRONG"
+                    pnl_pct = round(((ltp - entry) / max(0.01, entry)) * 100.0, 2)
+
+                if outcome:
+                    conn.execute(
+                        """
+                        UPDATE ai_predictions
+                        SET outcome = ?, resolved_price = ?, pnl_pct = ?, resolved_at_ms = ?
+                        WHERE id = ?
+                        """,
+                        (outcome, float(ltp), pnl_pct, now_ms, str(r["id"])),
+                    )
+                    resolved_count += 1
+            if resolved_count > 0:
+                conn.commit()
+        return resolved_count
+
+    def summarize_ai_predictions(self) -> dict[str, Any]:
+        records = self.list_ai_predictions(limit=500)
+        resolved = [r for r in records if r["outcome"] != "PENDING"]
+        wins = [r for r in resolved if r["outcome"] in ("TARGET_HIT", "EXPIRED_RIGHT")]
+        buys = [r for r in resolved if r["action"] == "BUY"]
+        buy_wins = [r for r in buys if r["outcome"] in ("TARGET_HIT", "EXPIRED_RIGHT")]
+        sells = [r for r in resolved if r["action"] == "SELL"]
+        sell_wins = [r for r in sells if r["outcome"] in ("TARGET_HIT", "EXPIRED_RIGHT")]
+
+        brier_sum = 0.0
+        gross_win = 0.0
+        gross_loss = 0.0
+        for r in resolved:
+            p_b = float(r["p_bull"]) / 100.0
+            p_s = float(r["p_bear"]) / 100.0
+            p_n = float(r["p_side"]) / 100.0
+            entry = float(r["entry_price"])
+            res_p = float(r["resolved_price"]) if r["resolved_price"] is not None else entry
+            signed = ((res_p - entry) / max(0.01, entry)) * 100.0
+            y_b = 1.0 if signed > 0.15 else 0.0
+            y_s = 1.0 if signed < -0.15 else 0.0
+            y_n = 1.0 if (y_b == 0.0 and y_s == 0.0) else 0.0
+            brier_sum += (p_b - y_b) ** 2 + (p_s - y_s) ** 2 + (p_n - y_n) ** 2
+            pnl = float(r["pnl_pct"] or 0.0)
+            if r["action"] in ("BUY", "SELL"):
+                if pnl >= 0:
+                    gross_win += pnl
+                else:
+                    gross_loss += abs(pnl)
+
+        dir_trades = buys + sells
+        expectancy = (
+            round(sum(float(r["pnl_pct"] or 0.0) for r in dir_trades) / len(dir_trades), 3)
+            if dir_trades
+            else None
+        )
+        return {
+            "total": len(records),
+            "pending": len(records) - len(resolved),
+            "resolved": len(resolved),
+            "wins": len(wins),
+            "losses": len(resolved) - len(wins),
+            "directional_accuracy_pct": round((len(wins) / len(resolved)) * 100.0, 1) if resolved else None,
+            "buy_precision_pct": round((len(buy_wins) / len(buys)) * 100.0, 1) if buys else None,
+            "sell_precision_pct": round((len(sell_wins) / len(sells)) * 100.0, 1) if sells else None,
+            "avg_brier_score": round(brier_sum / len(resolved), 3) if resolved else None,
+            "profit_factor": round(gross_win / gross_loss, 2) if gross_loss > 0 else None,
+            "expectancy_pct": expectancy,
+        }
+

@@ -25,7 +25,7 @@ from backend.analytics.signals import (
     resolve_signal_status,
     should_deduplicate_signal,
 )
-from backend.api import routes_market, routes_system, routes_workspace
+from backend.api import routes_ai, routes_market, routes_system, routes_workspace
 from backend.db import Database, utc_ms_now
 from backend.ingestion.hub import MarketDataHub
 from backend.schemas import (
@@ -661,6 +661,7 @@ def create_app() -> FastAPI:
     app.include_router(routes_market.router)
     app.include_router(routes_workspace.router)
     app.include_router(routes_system.router)
+    app.include_router(routes_ai.router)
 
     # WebSocket endpoint
     @app.websocket("/ws/stream")
