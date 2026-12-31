@@ -28,6 +28,7 @@ import {
 } from "../lib/predictionTracker";
 import { resolveApiUrl, shouldUseLocalEngine } from "../lib/serverConfig";
 import { formatCrores, formatPrice, formatSignedINR } from "../lib/format";
+import { HuggingFaceAIPanel } from "./HuggingFaceAIPanel";
 
 export interface AILabPanelProps {
   symbol: string;
@@ -41,7 +42,7 @@ export interface AILabPanelProps {
   riskPct?: number;
 }
 
-type LabTab = "predict" | "fundamentals" | "backtest" | "journal";
+type LabTab = "predict" | "hf" | "fundamentals" | "backtest" | "journal";
 
 function EquityCurveSvg({ curve }: { curve: number[] }) {
   if (curve.length < 2) return null;
@@ -197,6 +198,7 @@ export function AILabPanel({
         {(
           [
             { id: "predict", label: "AI Forecast", icon: BrainCircuit },
+            { id: "hf", label: "HF AI", icon: Sparkles },
             { id: "fundamentals", label: "Fundamentals", icon: Sparkles },
             { id: "backtest", label: "Backtest Lab", icon: FlaskConical },
             { id: "journal", label: `Accuracy (${trackerStats.total})`, icon: History },
@@ -229,6 +231,16 @@ export function AILabPanel({
           <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
           {loggedNote}
         </div>
+      )}
+
+      {/* TAB: HUGGING FACE AI (ProsusAI/finbert + Inference Providers LLM) */}
+      {tab === "hf" && (
+        <HuggingFaceAIPanel
+          symbol={symbol}
+          ltp={ltp}
+          aiReport={aiReport}
+          fundamentals={fundamentals}
+        />
       )}
 
       {/* TAB 1: 5-MODEL STACKED AI FORECAST */}

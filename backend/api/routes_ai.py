@@ -193,3 +193,90 @@ async def trigger_ai_training(
         return JSONResponse(content=sanitize_for_json(result))
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Training failed: {exc}") from exc
+
+
+# ------------------------------------------------------------------
+# Hugging Face AI Integration (ProsusAI/finbert + Inference Providers LLM)
+# ------------------------------------------------------------------
+@router.get("/ai/hf/status")
+async def get_hf_ai_status(request: Request) -> JSONResponse:
+    from backend.services.hf_ai import get_hf_status
+
+    override = request.headers.get("X-HF-Token")
+    return JSONResponse(content=sanitize_for_json(get_hf_status(override_token=override)))
+
+
+@router.post("/ai/hf/sentiment")
+async def post_hf_sentiment(request: Request) -> JSONResponse:
+    from backend.services.hf_ai import DEFAULT_SENTIMENT_MODEL, analyze_headlines_finbert
+    from backend.services.news_fetcher import fetch_corporate_news
+
+    body = await request.json() if (await request.body()) else {}
+    headlines = body.get("headlines") if isinstance(body, dict) else None
+    symbol = str(body.get("symbol", "")).strip().upper() if isinstance(body, dict) else ""
+    model = str(body.get("model") or DEFAULT_SENTIMENT_MODEL) if isinstance(body, dict) else DEFAULT_SENTIMENT_MODEL
+    override = request.headers.get("X-HF-Token")
+
+    if not isinstance(headlines, list) or len(headlines) == 0:
+        if symbol:
+            news_payload = await fetch_corporate_news(force=False)
+            items = news_payload.get("items", [])
+            matched = [it["title"] for it in items if symbol in (it.get("matchedSymbols") or [])]
+            headlines = matched[:8] if matched else [it["title"] for it in items[:5]]
+        else:
+            headlines = []
+
+    try:
+        res = await asyncio.to_thread(analyze_headlines_finbert, headlines, model, override)
+        status_code = 200 if res.get("ok") else 401
+        return JSONResponse(status_code=status_code, content=sanitize_for_json(res))
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Hugging Face FinBERT call failed: {exc}") from exc
+
+
+@router.post("/ai/hf/analyze")
+async def post_hf_analyze(request: Request) -> JSONResponse:
+    from backend.services.fundamentals import fetch_single_fundamental
+    from backend.services.hf_ai import DEFAULT_LLM_MODEL, analyze_stock_with_llm
+    from backend.services.news_fetcher import fetch_corporate_news
+
+    body = await request.json() if (await request.body()) else {}
+    if not isinstance(body, dict) or not str(body.get("symbol", "")).strip():
+        raise HTTPException(status_code=422, detail="Field 'symbol' is required.")
+
+    symbol, _ = config.resolve_symbol_alias(str(body["symbol"]))
+    model = str(body.get("model") or DEFAULT_LLM_MODEL)
+    override = request.headers.get("X-HF-Token")
+    supplied_ctx = body.get("context") if isinstance(body.get("context"), dict) else {}
+
+    # Enrich automatically with real fundamentals & matched recent news if caller didn't pass them
+    ctx_payload = dict(supplied_ctx)
+    if "fundamentals" not in ctx_payload:
+        fund = await asyncio.to_thread(fetch_single_fundamental, symbol)
+        if fund:
+            ctx_payload["fundamentals"] = {
+                k: fund.get(k)
+                for k in (
+                    "companyName", "sector", "industry", "price", "marketCapCr",
+                    "bookValue", "pb", "trailingPe", "forwardPe", "eps",
+                    "roePct", "rocePct", "debtToEquity", "operatingMarginPct",
+                    "revenueGrowthPct", "earningsGrowthPct", "dividendYieldPct",
+                    "targetMeanPrice", "recommendationKey",
+                )
+                if fund.get(k) is not None
+            }
+    if "headlines" not in ctx_payload:
+        try:
+            news_payload = await fetch_corporate_news(force=False)
+            items = news_payload.get("items", [])
+            matched = [it["title"] for it in items if symbol in (it.get("matchedSymbols") or [])]
+            ctx_payload["headlines"] = matched[:6]
+        except Exception:
+            ctx_payload["headlines"] = []
+
+    try:
+        res = await asyncio.to_thread(analyze_stock_with_llm, symbol, ctx_payload, model, override)
+        status_code = 200 if res.get("ok") else 401
+        return JSONResponse(status_code=status_code, content=sanitize_for_json(res))
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Hugging Face LLM call failed: {exc}") from exc

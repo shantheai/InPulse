@@ -30,6 +30,14 @@ import {
   setStandaloneOverride,
   shouldUseLocalEngine,
 } from "../lib/serverConfig";
+import {
+  getStoredHfLlmModel,
+  getStoredHfToken,
+  HF_CURATED_LLM_MODELS,
+  HF_TOKEN_SETUP_URL,
+  setStoredHfLlmModel,
+  setStoredHfToken,
+} from "../lib/huggingFaceAI";
 
 export interface SettingsViewProps {
   status: SystemStatus | null;
@@ -85,6 +93,9 @@ export function SettingsView({
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [savingSettings, setSavingSettings] = useState(false);
   const [serverUrl, setServerUrl] = useState<string>(() => getServerBaseUrl());
+  const [hfTokenInput, setHfTokenInput] = useState<string>("");
+  const [hfTokenSaved, setHfTokenSaved] = useState<boolean>(() => getStoredHfToken().length > 0);
+  const [hfLlmModel, setHfLlmModel] = useState<string>(() => getStoredHfLlmModel());
 
   const loadSettings = useCallback((): void => {
     api
@@ -851,6 +862,102 @@ export function SettingsView({
             NSE does not publish a free developer API; under SEBI&apos;s 2026 retail algo rules, API order placement requires daily login and a registered static IP.
           </p>
         </div>
+      </section>
+
+      {/* Hugging Face AI Configuration */}
+      <section className="terminal-panel p-4 space-y-3" aria-label="Hugging Face AI Settings">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-[#e5e7eb]">Hugging Face AI (FinBERT + LLM Analyst)</h2>
+            <p className="text-xs text-[#94a3b8]">
+              Powers live <code className="text-[#cbd5e1]">ProsusAI/finbert</code> news sentiment &amp; LLM stock analysis via{" "}
+              <code className="text-[#cbd5e1]">@huggingface/inference</code> / <code className="text-[#cbd5e1]">huggingface_hub</code>.
+            </p>
+          </div>
+          <span
+            className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${
+              hfTokenSaved
+                ? "bg-emerald-500/15 border-emerald-400/40 text-emerald-200"
+                : "bg-amber-500/15 border-amber-400/40 text-amber-200"
+            }`}
+          >
+            {hfTokenSaved ? "Token Configured" : "No Token Saved"}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <label className="space-y-1 text-xs text-[#94a3b8]">
+            <span>Default LLM Model (Router v1)</span>
+            <select
+              value={hfLlmModel}
+              onChange={(e) => {
+                setHfLlmModel(e.target.value);
+                setStoredHfLlmModel(e.target.value);
+                onNotify("HF model updated", `Default LLM set to ${e.target.value}`, "success");
+              }}
+              className="w-full px-3 py-2 rounded-md border border-[#2c384b] bg-[#0b0e14] text-xs text-[#e5e7eb]"
+            >
+              {HF_CURATED_LLM_MODELS.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div className="space-y-1 text-xs text-[#94a3b8]">
+            <div className="flex items-center justify-between">
+              <span>Free HF Access Token</span>
+              <a
+                href={HF_TOKEN_SETUP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sky-300 underline text-[11px]"
+              >
+                Create free token
+              </a>
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="password"
+                value={hfTokenInput}
+                onChange={(e) => setHfTokenInput(e.target.value)}
+                placeholder={hfTokenSaved ? "•••••••• (replace saved token)" : "hf_xxxxxxxx"}
+                className="flex-1 min-w-0 px-3 py-2 rounded-md border border-[#2c384b] bg-[#0b0e14] text-xs text-[#e5e7eb]"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const clean = hfTokenInput.trim();
+                  if (!clean) return;
+                  setStoredHfToken(clean);
+                  setHfTokenSaved(true);
+                  setHfTokenInput("");
+                  onNotify("Hugging Face token saved", "Stored locally on this device only.", "success");
+                }}
+                className="px-3 py-2 rounded-md bg-sky-500/20 border border-sky-400/45 text-sky-200 text-xs font-semibold cursor-pointer"
+              >
+                Save
+              </button>
+              {hfTokenSaved && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStoredHfToken("");
+                    setHfTokenSaved(false);
+                    onNotify("Hugging Face token cleared", "Removed from local storage.", "info");
+                  }}
+                  className="px-3 py-2 rounded-md bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs font-semibold cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+        <p className="text-[10px] text-[#8494ab]">
+          Stored solely in device localStorage (or pass <code className="text-[#cbd5e1]">HF_TOKEN</code> env var on your FastAPI server). Free tokens require the <strong>Make calls to Inference Providers</strong> permission.
+        </p>
       </section>
 
       {/* SEBI Educational Disclaimer */}

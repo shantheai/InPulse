@@ -12,6 +12,7 @@
   "dependencies": {
     "@capacitor/android": "^7.6.11",
     "@capacitor/core": "^7.6.11",
+    "@huggingface/inference": "^4.14.3",
     "lightweight-charts": "5.4.0",
     "lucide-react": "^1.0.0",
     "react": "^19.0.0",
