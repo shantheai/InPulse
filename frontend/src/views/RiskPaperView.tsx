@@ -22,6 +22,7 @@ import type {
   TriggeredAlert,
 } from "../types/contracts";
 import { PreTradeChecklistCard } from "../components/PreTradeChecklistCard";
+import { ScenarioMatrixCard } from "../components/ScenarioMatrixCard";
 import { api, getPaperExportCsvUrl } from "../lib/api";
 import {
   deltaColorClass,
@@ -808,7 +809,17 @@ export function RiskPaperView({
             )}
           </section>
 
-          <div className="lg:col-span-12">
+          <div className="lg:col-span-12 space-y-4">
+            {calcResult && (
+              <ScenarioMatrixCard
+                side={calcSide}
+                exchange={calcExchange}
+                entry={calcResult.entry}
+                stopLoss={parsePositiveNum(calcSl) ?? calcResult.entry * 0.99}
+                qty={calcResult.qty}
+                capital={parsePositiveNum(calcCapital) ?? defaultCapital}
+              />
+            )}
             <PreTradeChecklistCard
               capital={parsePositiveNum(calcCapital) ?? defaultCapital}
               riskPct={parsePositiveNum(calcRiskPct) ?? defaultRiskPct}

@@ -36,6 +36,7 @@ import { PredictionToolsPanel } from "../components/PredictionToolsPanel";
 import { ProvenanceBadge } from "../components/ProvenanceBadge";
 import { StockEdgePatternsCard } from "../components/StockEdgePatternsCard";
 import { TechnicalGaugePanel } from "../components/TechnicalGaugePanel";
+import { UnifiedConfluenceCard } from "../components/UnifiedConfluenceCard";
 import {
   TradingChart,
   type ChartOverlayConfig,
@@ -506,6 +507,21 @@ export function TerminalView({
               />
             )}
           </div>
+
+          {/* Unified Multi-Engine Trade Verdict, Copy Plan, Offline Copilot & Research Notes */}
+          <UnifiedConfluenceCard
+            symbol={symbol}
+            exchange={exchange}
+            timeframe={timeframe}
+            bars={candlesData?.bars ?? []}
+            overlays={candlesData?.overlays ?? null}
+            indicators={candlesData?.indicators ?? null}
+            capital={capital}
+            riskPct={riskPct}
+            onPaperTrade={(confSetup) =>
+              onQuickPaperTrade(symbol, exchange, confSetup, ltp)
+            }
+          />
 
           {/* Smart Prediction Suite (Call Sheet, Pro TA, SMC, ATR Ladder, Levels, Fibs) */}
           <PredictionToolsPanel

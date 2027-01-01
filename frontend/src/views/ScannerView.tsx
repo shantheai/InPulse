@@ -12,6 +12,7 @@ import {
   Save,
   Search,
   SlidersHorizontal,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import type {
@@ -35,6 +36,7 @@ import {
   type ScreenerMetricKey,
   type ScreenerOp,
 } from "../lib/competitorTools";
+import { parseNaturalLanguageScan } from "../lib/proCopilotEngine";
 import { exportScannerCsv, STOCKEDGE_STRATEGIES } from "../lib/stockEdgeEngine";
 import { api } from "../lib/api";
 import {
@@ -170,6 +172,8 @@ export function ScannerView({
     loadSavedScreenerPresets(),
   );
   const [presetName, setPresetName] = useState("");
+  const [nlQuery, setNlQuery] = useState("");
+  const [nlFeedback, setNlFeedback] = useState<string | null>(null);
   const onNotifyErrorRef = useRef(onNotifyError);
   onNotifyErrorRef.current = onNotifyError;
 
@@ -576,6 +580,48 @@ export function ScannerView({
                 </button>
               </div>
             </div>
+
+            {/* Plain-English AI Screener (Offline Trendlyne-style parser — 0 API key) */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const parsed = parseNaturalLanguageScan(nlQuery);
+                setNlFeedback(parsed.explanation);
+                if (parsed.rules.length > 0) {
+                  setFilterChip("ALL");
+                  setMatchAllRules(parsed.matchAll);
+                  setCustomRules(parsed.rules);
+                  setShowRuleBuilder(true);
+                }
+              }}
+              className="space-y-1"
+            >
+              <div className="flex gap-1.5">
+                <div className="relative flex-1 min-w-0">
+                  <Sparkles
+                    className="w-3.5 h-3.5 text-purple-300 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="text"
+                    value={nlQuery}
+                    onChange={(e) => setNlQuery(e.target.value)}
+                    placeholder="Ask in English: e.g. 'bullish momentum above vwap with high vol'…"
+                    aria-label="Natural language stock scanner query"
+                    className="w-full pl-8 pr-2.5 py-1.5 rounded-md border border-purple-400/35 bg-[#0b0e14] text-xs text-[#e5e7eb] placeholder:text-[#8494ab]"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="px-2.5 py-1.5 rounded-md border border-purple-400/45 bg-purple-500/20 hover:bg-purple-500/30 text-purple-100 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                >
+                  Apply
+                </button>
+              </div>
+              {nlFeedback && (
+                <div className="text-[10px] text-purple-200 px-1">{nlFeedback}</div>
+              )}
+            </form>
 
             {/* StockEdge-style Trading Strategies (One-Tap Combo Scans) */}
             <div className="flex overflow-x-auto no-scrollbar items-center gap-1.5 pb-0.5" role="group" aria-label="Pre-built trading strategies">
