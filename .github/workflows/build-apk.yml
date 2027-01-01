@@ -52,7 +52,11 @@ jobs:
 
       - name: Build web bundle
         working-directory: frontend
-        run: npm run build
+        run: |
+          npm run build
+          # Remove unused duplicate WASM bundles emitted by Vite; runtime loads /models/wasm/ort-wasm-simd-threaded.asyncify.wasm
+          rm -f dist/assets/ort-wasm-*.wasm
+          ls -lh dist/models/wasm/ dist/models/chronos3/ dist/models/finroberta/onnx/
 
       - name: Sync Capacitor Android project
         working-directory: frontend
@@ -60,14 +64,20 @@ jobs:
 
       - name: Build Debug APK
         working-directory: frontend/android
+        env:
+          CI_VERSION_CODE: ${{ github.run_number }}
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Stage APK artifact
+      - name: Stage & verify APK signature
         run: |
           cp frontend/android/app/build/outputs/apk/debug/app-debug.apk InPulse-debug.apk
           ls -lh InPulse-debug.apk
+          APKSIGNER="$(find "${ANDROID_HOME}/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n 1)"
+          if [[ -n "$APKSIGNER" ]]; then
+            "$APKSIGNER" verify --verbose --print-certs InPulse-debug.apk
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -81,13 +91,14 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: InPulse Latest Build
+          name: InPulse Latest Build (v1.0.${{ github.run_number }})
           body: |
-            Automated Android APK build from `main` (${{ github.sha }}).
+            Automated Android APK build from `main` (`${{ github.sha }}`, `versionCode: ${{ github.run_number }}`).
 
             - **Direct APK download:** https://github.com/${{ github.repository }}/releases/download/latest/InPulse-debug.apk
             - **Package ID:** `com.inpulse.terminal`
-            - **Mode:** On-Device Standalone (works without a separate backend server)
+            - **Signing:** Consistent fixed debug keystore (v1 + v2 + v3 signed). **If you get "App not installed" upgrading from an older build:** uninstall the old InPulse app once and install this build; all future updates will install directly over it.
+            - **Mode:** On-Device Standalone (works without a separate backend server, includes offline **Chronos-3-Tiny** + **FinRoBERTa** AI models)
           prerelease: false
           make_latest: "true"
           files: InPulse-debug.apk
