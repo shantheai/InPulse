@@ -1,0 +1,10 @@
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+
+chronos-3-tiny : conversion au format ONNX, non officielle, du modèle amazon/chronos-3-tiny (Amazon),
+publié sous licence Apache 2.0 : https://huggingface.co/amazon/chronos-3-tiny
+Commit d'origine : 54f1ce6f9b179e4d276c025ba91ccb17c93df235 ; poids model.safetensors, SHA-256 cb2bcc4c3fdd82bf1a76c19f1265c2eea42eb0639f010239e5f35bd9417ed582.
+
+Modifications (licence Apache 2.0, section 4 b) : Exporte le cœur du modèle (encodeur), une série par ligne, sans covariables, groupes ni texte ; contexte fixe ; un patch de sortie de 16 pas. Les quantiles sont rendus croissants par un maximum sous masque triangulaire, identique au bit près à l'opération cummax d'origine. Aucun poids n'a été réentraîné ni
+modifié en valeur. Écart relatif maximal mesuré avec le modèle PyTorch d'origine : 3.0e-06 sur 200 séries.
+
+Amazon n'a ni produit, ni vérifié, ni approuvé cette conversion.

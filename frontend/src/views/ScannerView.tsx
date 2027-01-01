@@ -5,9 +5,13 @@ import {
   ArrowUp,
   ArrowUpDown,
   Filter,
+  Plus,
   Radar,
   RefreshCw,
+  Save,
   Search,
+  SlidersHorizontal,
+  Trash2,
 } from "lucide-react";
 import type {
   Exchange,
@@ -19,6 +23,17 @@ import type {
   SignalStatus,
 } from "../types/contracts";
 import { ValueAIScreener } from "../components/ValueAIScreener";
+import {
+  evaluateCustomScanRules,
+  loadSavedScreenerPresets,
+  saveCustomScreenerPresets,
+  SCREENER_METRIC_META,
+  STARTER_SCREENER_PRESETS,
+  type CustomScreenerRule,
+  type SavedScreenerPreset,
+  type ScreenerMetricKey,
+  type ScreenerOp,
+} from "../lib/competitorTools";
 import { api } from "../lib/api";
 import {
   biasColorClass,
@@ -146,6 +161,13 @@ export function ScannerView({
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [signalStatus, setSignalStatus] = useState<"ALL" | SignalStatus>("ALL");
   const [sortAnnouncement, setSortAnnouncement] = useState("");
+  const [showRuleBuilder, setShowRuleBuilder] = useState(false);
+  const [customRules, setCustomRules] = useState<CustomScreenerRule[]>([]);
+  const [matchAllRules, setMatchAllRules] = useState(true);
+  const [savedPresets, setSavedPresets] = useState<SavedScreenerPreset[]>(() =>
+    loadSavedScreenerPresets(),
+  );
+  const [presetName, setPresetName] = useState("");
   const onNotifyErrorRef = useRef(onNotifyError);
   onNotifyErrorRef.current = onNotifyError;
 
@@ -252,7 +274,7 @@ export function ScannerView({
         case "ALL":
           return true;
       }
-    });
+    }).filter((row) => evaluateCustomScanRules(row, customRules, matchAllRules));
 
     const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
     const dirFactor = sortDir === "asc" ? 1 : -1;
@@ -265,7 +287,7 @@ export function ScannerView({
       const bv = b[sortKey] ?? Number.NEGATIVE_INFINITY;
       return dirFactor * (av - bv);
     });
-  }, [rows, searchText, filterChip, sortKey, sortDir]);
+  }, [rows, searchText, filterChip, sortKey, sortDir, customRules, matchAllRules]);
 
   const visibleSignals = useMemo(() => {
     if (signalStatus === "ALL") return signals;
@@ -561,7 +583,192 @@ export function ScannerView({
                   </button>
                 );
               })}
+              <button
+                type="button"
+                onClick={() => setShowRuleBuilder((v) => !v)}
+                aria-expanded={showRuleBuilder}
+                className={`px-2.5 py-1 rounded-full border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                  showRuleBuilder || customRules.length > 0
+                    ? "bg-purple-500/22 text-purple-200 border-purple-400/45"
+                    : "bg-[#0b0e14] text-[#cbd5e1] border-[#2c384b] hover:text-[#e5e7eb]"
+                }`}
+              >
+                <SlidersHorizontal className="w-3 h-3" aria-hidden="true" />
+                Custom Scan{customRules.length > 0 ? ` (${customRules.length})` : ""}
+              </button>
             </div>
+
+            {showRuleBuilder && (
+              <div className="rounded-lg bg-[#0b0e14] border border-purple-400/35 p-2.5 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-[11px] font-semibold text-purple-200">
+                    Custom Rule Builder (Chartink-style)
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[10px]">
+                    <button
+                      type="button"
+                      onClick={() => setMatchAllRules(true)}
+                      className={`px-2 py-0.5 rounded border cursor-pointer ${
+                        matchAllRules
+                          ? "bg-sky-500/20 border-sky-400/45 text-sky-200 font-bold"
+                          : "bg-[#11161f] border-[#2c384b] text-[#94a3b8]"
+                      }`}
+                    >
+                      Match ALL (AND)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMatchAllRules(false)}
+                      className={`px-2 py-0.5 rounded border cursor-pointer ${
+                        !matchAllRules
+                          ? "bg-sky-500/20 border-sky-400/45 text-sky-200 font-bold"
+                          : "bg-[#11161f] border-[#2c384b] text-[#94a3b8]"
+                      }`}
+                    >
+                      Match ANY (OR)
+                    </button>
+                    {customRules.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setCustomRules([])}
+                        className="px-2 py-0.5 rounded border border-rose-500/35 bg-rose-500/10 text-rose-200 cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Starter & Saved Presets */}
+                <div className="flex flex-wrap gap-1">
+                  {[...STARTER_SCREENER_PRESETS, ...savedPresets].map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => {
+                        setMatchAllRules(preset.matchAll);
+                        setCustomRules(preset.rules.map((r, i) => ({ ...r, id: `${preset.id}_${i}` })));
+                      }}
+                      className="px-2 py-0.5 rounded bg-[#11161f] border border-[#2c384b] hover:border-purple-400/45 text-[10px] text-[#cbd5e1] cursor-pointer"
+                    >
+                      {preset.name}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Rules List */}
+                <div className="space-y-1.5">
+                  {customRules.map((rule) => (
+                    <div key={rule.id} className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <select
+                        value={rule.metric}
+                        onChange={(e) => {
+                          const nextMetric = e.target.value as ScreenerMetricKey;
+                          setCustomRules((prev) =>
+                            prev.map((r) =>
+                              r.id === rule.id
+                                ? { ...r, metric: nextMetric, value: SCREENER_METRIC_META[nextMetric].defaultVal }
+                                : r,
+                            ),
+                          );
+                        }}
+                        aria-label="Rule metric"
+                        className="px-2 py-1 rounded border border-[#2c384b] bg-[#11161f] text-[#e5e7eb]"
+                      >
+                        {(Object.keys(SCREENER_METRIC_META) as ScreenerMetricKey[]).map((k) => (
+                          <option key={k} value={k}>
+                            {SCREENER_METRIC_META[k].label}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        value={rule.op}
+                        onChange={(e) => {
+                          const nextOp = e.target.value as ScreenerOp;
+                          setCustomRules((prev) =>
+                            prev.map((r) => (r.id === rule.id ? { ...r, op: nextOp } : r)),
+                          );
+                        }}
+                        aria-label="Rule operator"
+                        className="px-2 py-1 rounded border border-[#2c384b] bg-[#11161f] text-[#e5e7eb]"
+                      >
+                        <option value="GT">&gt;</option>
+                        <option value="GTE">&ge;</option>
+                        <option value="LT">&lt;</option>
+                        <option value="LTE">&le;</option>
+                      </select>
+                      <input
+                        type="number"
+                        step="any"
+                        value={rule.value}
+                        onChange={(e) => {
+                          const num = Number(e.target.value);
+                          setCustomRules((prev) =>
+                            prev.map((r) => (r.id === rule.id ? { ...r, value: Number.isFinite(num) ? num : 0 } : r)),
+                          );
+                        }}
+                        aria-label="Rule threshold"
+                        className="num w-20 px-2 py-1 rounded border border-[#2c384b] bg-[#11161f] text-[#e5e7eb]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setCustomRules((prev) => prev.filter((r) => r.id !== rule.id))}
+                        aria-label="Delete rule"
+                        className="p-1 rounded border border-[#2c384b] text-[#94a3b8] hover:text-rose-300 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Add Rule / Save Preset */}
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCustomRules((prev) => [
+                        ...prev,
+                        { id: `r_${Date.now()}`, metric: "rvol", op: "GTE", value: 1.5 },
+                      ])
+                    }
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-sky-500/18 border border-sky-400/40 text-sky-200 text-[11px] font-semibold cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" aria-hidden="true" />
+                    Add Condition
+                  </button>
+                  {customRules.length > 0 && (
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="text"
+                        value={presetName}
+                        onChange={(e) => setPresetName(e.target.value)}
+                        placeholder="Save preset name…"
+                        className="px-2 py-1 rounded border border-[#2c384b] bg-[#11161f] text-[11px] text-[#e5e7eb] placeholder:text-[#8494ab] w-36"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nm = presetName.trim();
+                          if (!nm) return;
+                          const next: SavedScreenerPreset[] = [
+                            ...savedPresets.filter((p) => p.name.toLowerCase() !== nm.toLowerCase()),
+                            { id: `u_${Date.now()}`, name: nm, matchAll: matchAllRules, rules: customRules },
+                          ];
+                          setSavedPresets(next);
+                          saveCustomScreenerPresets(next);
+                          setPresetName("");
+                        }}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-500/18 border border-emerald-400/40 text-emerald-200 text-[11px] font-semibold cursor-pointer"
+                      >
+                        <Save className="w-3 h-3" aria-hidden="true" />
+                        Save
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
           <div role="status" aria-live="polite" className="sr-only-status">

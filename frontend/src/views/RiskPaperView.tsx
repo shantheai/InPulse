@@ -21,6 +21,7 @@ import type {
   Quote,
   TriggeredAlert,
 } from "../types/contracts";
+import { PreTradeChecklistCard } from "../components/PreTradeChecklistCard";
 import { api, getPaperExportCsvUrl } from "../lib/api";
 import {
   deltaColorClass,
@@ -806,6 +807,14 @@ export function RiskPaperView({
               </div>
             )}
           </section>
+
+          <div className="lg:col-span-12">
+            <PreTradeChecklistCard
+              capital={parsePositiveNum(calcCapital) ?? defaultCapital}
+              riskPct={parsePositiveNum(calcRiskPct) ?? defaultRiskPct}
+              rrRatio={calcResult?.r_multiple ?? null}
+            />
+          </div>
         </div>
       )}
 

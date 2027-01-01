@@ -8,12 +8,15 @@ import {
   ExternalLink,
   Newspaper,
   RefreshCw,
+  Scale,
   Search,
   ShieldCheck,
   Sparkles,
   TrendingUp,
 } from "lucide-react";
 import type { Exchange, InstrumentInfo, Quote } from "../types/contracts";
+import { StockCompareDrawer } from "./StockCompareDrawer";
+import { computeDvmAndSwot, type DvmGrade } from "../lib/competitorTools";
 import {
   fetchSingleStockFundamental,
   FUNDAMENTALS_SNAPSHOT_META,
@@ -79,6 +82,12 @@ function PillarBar({ label, value, max, color }: { label: string; value: number;
   );
 }
 
+function dvmPillClass(g: DvmGrade): string {
+  if (g === "GOOD") return "bg-emerald-500/20 text-emerald-300 border-emerald-400/40";
+  if (g === "MID") return "bg-amber-500/18 text-amber-200 border-amber-400/35";
+  return "bg-rose-500/18 text-rose-300 border-rose-400/35";
+}
+
 export function ValueAIScreener({ quotes, universe, onOpenSymbol }: ValueAIScreenerProps) {
   const [rawItems, setRawItems] = useState<AnalyzedFundamentalStock[]>([]);
   const [news, setNews] = useState<CorporateNewsItem[]>([]);
@@ -90,8 +99,18 @@ export function ValueAIScreener({ quotes, universe, onOpenSymbol }: ValueAIScree
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<SortMode>("valueScore");
   const [expandedSym, setExpandedSym] = useState<string | null>(null);
+  const [compareSyms, setCompareSyms] = useState<string[]>([]);
+  const [showCompare, setShowCompare] = useState(false);
   const [lookupMsg, setLookupMsg] = useState<string | null>(null);
   const [lookupBusy, setLookupBusy] = useState(false);
+
+  const toggleCompare = (symbol: string): void => {
+    setCompareSyms((prev) => {
+      if (prev.includes(symbol)) return prev.filter((s) => s !== symbol);
+      if (prev.length >= 3) return [...prev.slice(1), symbol];
+      return [...prev, symbol];
+    });
+  };
 
   const priceMap = useMemo(() => {
     const m = new Map<string, number>();
@@ -368,6 +387,56 @@ export function ValueAIScreener({ quotes, universe, onOpenSymbol }: ValueAIScree
         </div>
       </div>
 
+      {/* Floating Peer Compare Bar + Drawer */}
+      {compareSyms.length > 0 && (
+        <div className="terminal-panel px-3 py-2 flex flex-wrap items-center justify-between gap-2 border-sky-400/40 bg-sky-500/8">
+          <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
+            <Scale className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />
+            <span className="font-semibold text-[#e5e7eb]">Compare ({compareSyms.length}/3):</span>
+            {compareSyms.map((sym) => (
+              <span
+                key={sym}
+                className="num px-2 py-0.5 rounded bg-[#0b0e14] border border-sky-400/35 text-sky-200 text-[10px] font-bold"
+              >
+                {sym}
+              </span>
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setCompareSyms([])}
+              className="text-[10px] text-[#94a3b8] hover:text-[#e5e7eb] cursor-pointer"
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowCompare((v) => !v)}
+              className="px-2.5 py-1 rounded-md bg-sky-500/20 border border-sky-400/45 text-sky-200 text-[11px] font-semibold cursor-pointer"
+            >
+              {showCompare ? "Hide Compare" : "Compare Now"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {showCompare && compareSyms.length > 0 && (
+        <StockCompareDrawer
+          items={compareSyms
+            .map((sym) => rawItems.find((r) => r.symbol === sym))
+            .filter((x): x is AnalyzedFundamentalStock => Boolean(x))}
+          onRemove={(sym) => {
+            setCompareSyms((prev) => {
+              const next = prev.filter((s) => s !== sym);
+              if (next.length === 0) setShowCompare(false);
+              return next;
+            });
+          }}
+          onClose={() => setShowCompare(false)}
+        />
+      )}
+
       {/* Cards Grid */}
       {filtered.length === 0 ? (
         <div className="terminal-panel p-8 text-center text-xs text-[#94a3b8]">
@@ -377,10 +446,14 @@ export function ValueAIScreener({ quotes, universe, onOpenSymbol }: ValueAIScree
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           {filtered.map((item) => {
             const expanded = expandedSym === item.symbol;
+            const dvm = computeDvmAndSwot(item);
+            const inCompare = compareSyms.includes(item.symbol);
             return (
               <article
                 key={item.symbol}
-                className="terminal-panel p-3.5 space-y-2.5 border border-[#1f2937] hover:border-[#2c384b] transition-colors"
+                className={`terminal-panel p-3.5 space-y-2.5 border transition-colors ${
+                  inCompare ? "border-sky-400/55" : "border-[#1f2937] hover:border-[#2c384b]"
+                }`}
               >
                 {/* Card Top */}
                 <div className="flex items-start justify-between gap-2">
@@ -395,11 +468,39 @@ export function ValueAIScreener({ quotes, universe, onOpenSymbol }: ValueAIScree
                           Bank/NBFC Mode
                         </span>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => toggleCompare(item.symbol)}
+                        aria-pressed={inCompare}
+                        className={`px-1.5 py-0.5 rounded border text-[9px] font-semibold inline-flex items-center gap-0.5 cursor-pointer ${
+                          inCompare
+                            ? "bg-sky-500/22 border-sky-400/50 text-sky-200"
+                            : "bg-[#0b0e14] border-[#2c384b] text-[#94a3b8] hover:text-[#e5e7eb]"
+                        }`}
+                      >
+                        <Scale className="w-2.5 h-2.5" aria-hidden="true" />
+                        {inCompare ? "Added" : "Compare"}
+                      </button>
                     </div>
                     <div className="text-[11px] text-[#cbd5e1] truncate">{item.companyName}</div>
                     <div className="text-[10px] text-[#94a3b8] flex items-center gap-1 mt-0.5 truncate">
                       <Building2 className="w-3 h-3 shrink-0 text-sky-400" aria-hidden="true" />
                       <span className="truncate">{item.workingCategory}</span>
+                    </div>
+                    {/* Trendlyne-style DVM Scorecard Pills */}
+                    <div className="flex items-center gap-1 mt-1 num text-[9px] font-bold flex-wrap">
+                      <span className={`px-1.5 py-0.5 rounded border ${dvmPillClass(dvm.dGrade)}`}>
+                        D:{dvm.durability}
+                      </span>
+                      <span className={`px-1.5 py-0.5 rounded border ${dvmPillClass(dvm.vGrade)}`}>
+                        V:{dvm.valuation}
+                      </span>
+                      <span className={`px-1.5 py-0.5 rounded border ${dvmPillClass(dvm.mGrade)}`}>
+                        M:{dvm.momentum}
+                      </span>
+                      <span className="font-sans font-normal text-[#94a3b8] ml-0.5">
+                        {dvm.compositeLabel}
+                      </span>
                     </div>
                   </div>
                   <div className="text-right shrink-0">
@@ -595,30 +696,46 @@ export function ValueAIScreener({ quotes, universe, onOpenSymbol }: ValueAIScree
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {item.strengths.length > 0 && (
-                        <div className="rounded-md bg-emerald-500/8 border border-emerald-500/25 p-2 space-y-1">
-                          <div className="text-[10px] font-bold text-emerald-300 flex items-center gap-1">
-                            <ShieldCheck className="w-3 h-3" aria-hidden="true" /> Strengths
-                          </div>
-                          <ul className="space-y-0.5 text-[10px] text-[#cbd5e1]">
-                            {item.strengths.map((s) => (
-                              <li key={s}>• {s}</li>
-                            ))}
-                          </ul>
+                      <div className="rounded-md bg-emerald-500/8 border border-emerald-500/25 p-2 space-y-1">
+                        <div className="text-[10px] font-bold text-emerald-300 flex items-center gap-1">
+                          <ShieldCheck className="w-3 h-3" aria-hidden="true" /> S · Strengths
                         </div>
-                      )}
-                      {item.risks.length > 0 && (
-                        <div className="rounded-md bg-amber-500/8 border border-amber-500/25 p-2 space-y-1">
-                          <div className="text-[10px] font-bold text-amber-300 flex items-center gap-1">
-                            <AlertTriangle className="w-3 h-3" aria-hidden="true" /> Key Risks
-                          </div>
-                          <ul className="space-y-0.5 text-[10px] text-[#cbd5e1]">
-                            {item.risks.map((r) => (
-                              <li key={r}>• {r}</li>
-                            ))}
-                          </ul>
+                        <ul className="space-y-0.5 text-[10px] text-[#cbd5e1]">
+                          {(dvm.swot.strengths.length > 0 ? dvm.swot.strengths : ["No standout ratio threshold hit."]).map((s) => (
+                            <li key={s}>• {s}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="rounded-md bg-amber-500/8 border border-amber-500/25 p-2 space-y-1">
+                        <div className="text-[10px] font-bold text-amber-300 flex items-center gap-1">
+                          <AlertTriangle className="w-3 h-3" aria-hidden="true" /> W · Weaknesses
                         </div>
-                      )}
+                        <ul className="space-y-0.5 text-[10px] text-[#cbd5e1]">
+                          {(dvm.swot.weaknesses.length > 0 ? dvm.swot.weaknesses : ["No major balance-sheet flag."]).map((r) => (
+                            <li key={r}>• {r}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="rounded-md bg-sky-500/8 border border-sky-400/25 p-2 space-y-1">
+                        <div className="text-[10px] font-bold text-sky-300 flex items-center gap-1">
+                          <TrendingUp className="w-3 h-3" aria-hidden="true" /> O · Opportunities
+                        </div>
+                        <ul className="space-y-0.5 text-[10px] text-[#cbd5e1]">
+                          {dvm.swot.opportunities.map((o) => (
+                            <li key={o}>• {o}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="rounded-md bg-rose-500/8 border border-rose-500/25 p-2 space-y-1">
+                        <div className="text-[10px] font-bold text-rose-300 flex items-center gap-1">
+                          <AlertTriangle className="w-3 h-3" aria-hidden="true" /> T · Threats
+                        </div>
+                        <ul className="space-y-0.5 text-[10px] text-[#cbd5e1]">
+                          {dvm.swot.threats.map((t) => (
+                            <li key={t}>• {t}</li>
+                          ))}
+                        </ul>
+                      </div>
                     </div>
 
                     {item.newsItems.length > 0 && (

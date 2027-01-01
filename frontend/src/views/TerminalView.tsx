@@ -30,9 +30,11 @@ import {
   sourceShortLabel,
 } from "../lib/format";
 import { AILabPanel } from "../components/AILabPanel";
+import { ChronosForecastPanel } from "../components/ChronosForecastPanel";
 import { OrderBookDepth } from "../components/OrderBookDepth";
 import { PredictionToolsPanel } from "../components/PredictionToolsPanel";
 import { ProvenanceBadge } from "../components/ProvenanceBadge";
+import { TechnicalGaugePanel } from "../components/TechnicalGaugePanel";
 import {
   TradingChart,
   type ChartOverlayConfig,
@@ -524,6 +526,24 @@ export function TerminalView({
             onPaperTradeCall={(callSetup) =>
               onQuickPaperTrade(symbol, exchange, callSetup, ltp)
             }
+          />
+
+          {/* Offline Amazon Chronos-3-Tiny Zero-Shot Price Forecast */}
+          <ChronosForecastPanel
+            symbol={symbol}
+            timeframe={timeframe}
+            bars={candlesData?.bars ?? []}
+            onPaperTrade={(chronosSetup) =>
+              onQuickPaperTrade(symbol, exchange, chronosSetup, ltp)
+            }
+          />
+
+          {/* TradingView-style Technical Rating Gauges, MTF Matrix & NR4/NR7 Candlestick Patterns */}
+          <TechnicalGaugePanel
+            bars={candlesData?.bars ?? []}
+            overlays={candlesData?.overlays ?? null}
+            indicators={candlesData?.indicators ?? null}
+            timeframe={timeframe}
           />
 
           {/* AI Prediction Centre, Backtest Lab & Self-Learning Accuracy Tracker */}

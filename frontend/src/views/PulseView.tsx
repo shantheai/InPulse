@@ -18,6 +18,8 @@ import type {
   SectorPerformance,
   SpreadRow,
 } from "../types/contracts";
+import { MarketMoodGauge } from "../components/MarketMoodGauge";
+import { computeMarketMoodIndex } from "../lib/competitorTools";
 import { getSnapshotFundamentals } from "../lib/fundamentalsEngine";
 import {
   deltaColorClass,
@@ -169,13 +171,19 @@ export function PulseView({ snapshot, flashMap, onOpenSymbol, onOpenValueAI }: P
 
   const { breadth, gift_nifty: giftNifty, fii_dii: fiiDii, sectors, spreads } = snapshot;
 
-  const topValuePicks = useMemo(() => {
+  const { allFundamentals, topValuePicks } = useMemo(() => {
     const pMap = new Map<string, number>();
     for (const q of snapshot.quotes) {
       if (q.exchange === "NSE" || !pMap.has(q.symbol)) pMap.set(q.symbol, q.ltp);
     }
-    return getSnapshotFundamentals([], pMap).slice(0, 3);
+    const all = getSnapshotFundamentals([], pMap);
+    return { allFundamentals: all, topValuePicks: all.slice(0, 3) };
   }, [snapshot.quotes]);
+
+  const marketMood = useMemo(
+    () => computeMarketMoodIndex(snapshot, allFundamentals),
+    [snapshot, allFundamentals],
+  );
 
   const advancePct = useMemo(() => {
     if (!breadth || breadth.total <= 0) return 50;
@@ -244,6 +252,9 @@ export function PulseView({ snapshot, flashMap, onOpenSymbol, onOpenValueAI }: P
           </button>
         )}
       </div>
+
+      {/* Tickertape-style Market Mood Index (Fear & Greed Gauge) */}
+      <MarketMoodGauge mood={marketMood} />
 
       {/* Top Hero Strip: Breadth | GIFT Nifty | FII/DII Net Flow */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
