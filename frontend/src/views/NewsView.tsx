@@ -33,6 +33,7 @@ type FilterId =
   | "M_AND_A"
   | "RESULTS"
   | "BLOCK_DEAL"
+  | "IPO"
   | "REGULATORY"
   | "WATCHLIST";
 
@@ -42,7 +43,8 @@ const FILTERS: ReadonlyArray<{ id: FilterId; label: string }> = [
   { id: "ORDER_WIN", label: "Order Wins" },
   { id: "M_AND_A", label: "M&A / Acquire" },
   { id: "RESULTS", label: "Results" },
-  { id: "BLOCK_DEAL", label: "Block Deals" },
+  { id: "BLOCK_DEAL", label: "Deals / Insider" },
+  { id: "IPO", label: "IPOs" },
   { id: "REGULATORY", label: "USFDA / Reg" },
   { id: "WATCHLIST", label: "My Watchlist" },
 ];
@@ -54,7 +56,9 @@ function categoryMeta(cat: NewsCategory): { label: string; cls: string } {
     case "M_AND_A":
       return { label: "M&A / ACQUIRE", cls: "bg-sky-500/18 text-sky-200 border-sky-400/45" };
     case "BLOCK_DEAL":
-      return { label: "BLOCK DEAL", cls: "bg-purple-500/18 text-purple-200 border-purple-400/45" };
+      return { label: "DEAL / SAST", cls: "bg-purple-500/18 text-purple-200 border-purple-400/45" };
+    case "IPO":
+      return { label: "IPO", cls: "bg-pink-500/18 text-pink-200 border-pink-400/45" };
     case "REGULATORY":
       return { label: "USFDA / REG", cls: "bg-amber-500/18 text-amber-200 border-amber-400/45" };
     case "RESULTS":
@@ -152,6 +156,7 @@ export function NewsView({ universe, watchlists, onOpenSymbol }: NewsViewProps) 
           filter === "M_AND_A" ||
           filter === "RESULTS" ||
           filter === "BLOCK_DEAL" ||
+          filter === "IPO" ||
           filter === "REGULATORY") &&
         it.category !== filter
       ) {

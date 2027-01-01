@@ -17,6 +17,7 @@ import {
 import type { Exchange, InstrumentInfo, Quote } from "../types/contracts";
 import { StockCompareDrawer } from "./StockCompareDrawer";
 import { computeDvmAndSwot, type DvmGrade } from "../lib/competitorTools";
+import { computePiotroskiProxy } from "../lib/stockEdgeEngine";
 import {
   fetchSingleStockFundamental,
   FUNDAMENTALS_SNAPSHOT_META,
@@ -737,6 +738,48 @@ export function ValueAIScreener({ quotes, universe, onOpenSymbol }: ValueAIScree
                         </ul>
                       </div>
                     </div>
+
+                    {/* StockEdge-style Piotroski Health Check (Available Ratios) */}
+                    {(() => {
+                      const pio = computePiotroskiProxy(item);
+                      const tone =
+                        pio.grade === "STRONG"
+                          ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-200"
+                          : pio.grade === "AVERAGE"
+                            ? "border-sky-400/35 bg-sky-500/10 text-sky-200"
+                            : "border-rose-500/35 bg-rose-500/10 text-rose-200";
+                      return (
+                        <div className={`rounded-md border p-2 space-y-1.5 ${tone}`}>
+                          <div className="flex items-center justify-between gap-2 text-[10px] font-bold">
+                            <span>Piotroski-Style Health Check</span>
+                            <span className="num">
+                              {pio.score}/{pio.maxAvailable} passed ({pio.grade})
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 text-[9px]">
+                            {pio.checks.map((c) => (
+                              <div
+                                key={c.label}
+                                className="flex items-center justify-between gap-1 rounded bg-[#0b0e14]/70 px-1.5 py-0.5 num"
+                              >
+                                <span className="font-sans text-[#cbd5e1] truncate">{c.label}</span>
+                                <span
+                                  className={
+                                    c.passed === true
+                                      ? "text-emerald-300 font-bold"
+                                      : c.passed === false
+                                        ? "text-rose-300 font-bold"
+                                        : "text-[#64748b]"
+                                  }
+                                >
+                                  {c.passed === true ? "✓" : c.passed === false ? "✗" : "—"}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     {item.newsItems.length > 0 && (
                       <div className="space-y-1">

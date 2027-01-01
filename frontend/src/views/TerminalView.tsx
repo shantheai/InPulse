@@ -34,6 +34,7 @@ import { ChronosForecastPanel } from "../components/ChronosForecastPanel";
 import { OrderBookDepth } from "../components/OrderBookDepth";
 import { PredictionToolsPanel } from "../components/PredictionToolsPanel";
 import { ProvenanceBadge } from "../components/ProvenanceBadge";
+import { StockEdgePatternsCard } from "../components/StockEdgePatternsCard";
 import { TechnicalGaugePanel } from "../components/TechnicalGaugePanel";
 import {
   TradingChart,
@@ -544,6 +545,17 @@ export function TerminalView({
             overlays={candlesData?.overlays ?? null}
             indicators={candlesData?.indicators ?? null}
             timeframe={timeframe}
+          />
+
+          {/* StockEdge-style Edge Meter, Momentum Score, RS & Multi-Bar Chart Patterns */}
+          <StockEdgePatternsCard
+            symbol={symbol}
+            bars={candlesData?.bars ?? []}
+            overlays={candlesData?.overlays ?? null}
+            indicators={candlesData?.indicators ?? null}
+            onPaperTrade={(patSetup) =>
+              onQuickPaperTrade(symbol, exchange, patSetup, ltp)
+            }
           />
 
           {/* AI Prediction Centre, Backtest Lab & Self-Learning Accuracy Tracker */}

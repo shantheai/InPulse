@@ -4,6 +4,7 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
+  Download,
   Filter,
   Plus,
   Radar,
@@ -34,6 +35,7 @@ import {
   type ScreenerMetricKey,
   type ScreenerOp,
 } from "../lib/competitorTools";
+import { exportScannerCsv, STOCKEDGE_STRATEGIES } from "../lib/stockEdgeEngine";
 import { api } from "../lib/api";
 import {
   biasColorClass,
@@ -558,9 +560,43 @@ export function ScannerView({
                   className="w-full pl-8 pr-3 py-1.5 rounded-md border border-[#2c384b] bg-[#0b0e14] text-xs text-[#e5e7eb] placeholder:text-[#8494ab]"
                 />
               </div>
-              <span className="num text-xs text-[#94a3b8]">
-                {filteredAndSorted.length} / {rows.length} symbols
+              <div className="flex items-center gap-2">
+                <span className="num text-xs text-[#94a3b8]">
+                  {filteredAndSorted.length} / {rows.length} symbols
+                </span>
+                <button
+                  type="button"
+                  onClick={() => exportScannerCsv(filteredAndSorted)}
+                  disabled={filteredAndSorted.length === 0}
+                  aria-label="Export scanner results to CSV"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#2c384b] bg-[#0b0e14] hover:border-sky-400/45 text-[11px] font-semibold text-[#cbd5e1] disabled:opacity-50 cursor-pointer"
+                >
+                  <Download className="w-3 h-3" aria-hidden="true" />
+                  CSV
+                </button>
+              </div>
+            </div>
+
+            {/* StockEdge-style Trading Strategies (One-Tap Combo Scans) */}
+            <div className="flex overflow-x-auto no-scrollbar items-center gap-1.5 pb-0.5" role="group" aria-label="Pre-built trading strategies">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300 shrink-0 mr-0.5">
+                Strategies:
               </span>
+              {STOCKEDGE_STRATEGIES.map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => {
+                    setFilterChip("ALL");
+                    setMatchAllRules(st.matchAll);
+                    setCustomRules(st.rules.map((r, i) => ({ ...r, id: `${st.id}_${i}` })));
+                    setShowRuleBuilder(true);
+                  }}
+                  className="shrink-0 px-2 py-0.5 rounded-md border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-200 text-[10px] font-semibold cursor-pointer whitespace-nowrap"
+                >
+                  {st.name}
+                </button>
+              ))}
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Scanner filters">

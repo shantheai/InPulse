@@ -19,6 +19,7 @@ import type {
   SpreadRow,
 } from "../types/contracts";
 import { MarketMoodGauge } from "../components/MarketMoodGauge";
+import { SectorRRGCard } from "../components/SectorRRGCard";
 import { computeMarketMoodIndex } from "../lib/competitorTools";
 import { getSnapshotFundamentals } from "../lib/fundamentalsEngine";
 import {
@@ -508,6 +509,13 @@ export function PulseView({ snapshot, flashMap, onOpenSymbol, onOpenValueAI }: P
           </div>
         )}
       </section>
+
+      {/* Relative Rotation Graph (RRG) — Sectors & Stocks */}
+      <SectorRRGCard
+        snapshot={snapshot}
+        onSelectSector={(sec) => setSelectedSector(sec)}
+        onOpenSymbol={onOpenSymbol}
+      />
 
       {/* 4 Mover Tables */}
       <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-4 gap-3">

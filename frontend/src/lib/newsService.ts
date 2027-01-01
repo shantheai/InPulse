@@ -7,6 +7,7 @@ export type NewsCategory =
   | "M_AND_A"
   | "RESULTS"
   | "BLOCK_DEAL"
+  | "IPO"
   | "REGULATORY"
   | "DIVIDEND_BONUS"
   | "EXPANSION"
@@ -47,6 +48,10 @@ const NEWS_FEEDS: ReadonlyArray<{ name: string; url: string }> = [
   {
     name: "Deals, USFDA & Upgrades",
     url: 'https://news.google.com/rss/search?q=(%22block+deal%22+OR+%22bulk+deal%22+OR+%22USFDA%22+OR+%22capacity+expansion%22+OR+%22target+price%22+OR+%22upgrade%22)+NSE+BSE+shares+when:7d&hl=en-IN&gl=IN&ceid=IN:en',
+  },
+  {
+    name: "IPOs, Insider & SAST Deals",
+    url: 'https://news.google.com/rss/search?q=(%22IPO%22+OR+%22listing+gains%22+OR+%22SAST%22+OR+%22insider+trading%22+OR+%22promoter+buys%22+OR+%22DRHP%22)+NSE+BSE+when:7d&hl=en-IN&gl=IN&ceid=IN:en',
   },
   {
     name: "Economic Times Stocks",
@@ -131,9 +136,12 @@ function classifyNews(title: string): {
   } else if (/(acquir|acquisition|merger|demerger|stake sale|stake buy|joint venture|buyout|takeover|amalgamation)/.test(t)) {
     category = "M_AND_A";
     baseImpact = 80;
-  } else if (/(block deal|bulk deal|promoter buy|promoter sell|fii buys|fii sells)/.test(t)) {
+  } else if (/(block deal|bulk deal|promoter buy|promoter sell|fii buys|fii sells|insider trad|sast)/.test(t)) {
     category = "BLOCK_DEAL";
-    baseImpact = 70;
+    baseImpact = 72;
+  } else if (/(\bipo\b|drhp|rhp|listing gains|allotment|price band|gmp\b|mainboard ipo|sme ipo)/.test(t)) {
+    category = "IPO";
+    baseImpact = 66;
   } else if (/(usfda|sebi|rbi|penalty|ban|approval|clearance|warning letter|inspection|litigation)/.test(t)) {
     category = "REGULATORY";
     baseImpact = 76;
