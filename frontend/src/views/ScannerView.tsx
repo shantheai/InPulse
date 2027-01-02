@@ -548,11 +548,12 @@ export function ScannerView({
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
         {/* Screener Table */}
         <section className="terminal-panel xl:col-span-8 flex flex-col min-w-0">
-          <div className="p-3 border-b border-[#1f2937] space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="relative flex-1 min-w-[200px] max-w-sm">
+          <div className="p-3 border-b border-[#1e2736] space-y-2.5">
+            {/* Unified single-row toolbar: Search | Ask in English | Count + CSV */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-center">
+              <div className="relative lg:col-span-4 min-w-0">
                 <Search
-                  className="w-3.5 h-3.5 text-[#94a3b8] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-3.5 h-3.5 text-[#7c8ca3] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
                 <input
@@ -561,19 +562,56 @@ export function ScannerView({
                   onChange={(e) => setSearchText(e.target.value)}
                   placeholder="Filter symbol, company or sector…"
                   aria-label="Filter scanner symbols"
-                  className="w-full pl-8 pr-3 py-1.5 rounded-md border border-[#2c384b] bg-[#0b0e14] text-xs text-[#e5e7eb] placeholder:text-[#8494ab]"
+                  className="w-full pl-8 pr-3 py-1.5 rounded-md border border-[#1e2736] bg-[#0b0f16] text-xs text-[#e6ebf2] placeholder:text-[#7c8ca3] focus:border-sky-400/50 focus:outline-none"
                 />
               </div>
-              <div className="flex items-center gap-2">
-                <span className="num text-xs text-[#94a3b8]">
-                  {filteredAndSorted.length} / {rows.length} symbols
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const parsed = parseNaturalLanguageScan(nlQuery);
+                  setNlFeedback(parsed.explanation);
+                  if (parsed.rules.length > 0) {
+                    setFilterChip("ALL");
+                    setMatchAllRules(parsed.matchAll);
+                    setCustomRules(parsed.rules);
+                    setShowRuleBuilder(true);
+                  }
+                }}
+                className="lg:col-span-6 flex gap-1.5 min-w-0"
+              >
+                <div className="relative flex-1 min-w-0">
+                  <Sparkles
+                    className="w-3.5 h-3.5 text-[#94a3b8] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="text"
+                    value={nlQuery}
+                    onChange={(e) => setNlQuery(e.target.value)}
+                    placeholder="Ask in English: e.g. 'bullish momentum above vwap'…"
+                    aria-label="Natural language stock scanner query"
+                    className="w-full pl-8 pr-2.5 py-1.5 rounded-md border border-[#1e2736] bg-[#0b0f16] text-xs text-[#e6ebf2] placeholder:text-[#7c8ca3] focus:border-sky-400/50 focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="px-2.5 py-1.5 rounded-md border border-[#2c384a] bg-[#151b26] hover:border-sky-400/45 text-[#e6ebf2] text-[11px] font-medium cursor-pointer whitespace-nowrap transition-colors"
+                >
+                  Apply
+                </button>
+              </form>
+
+              <div className="lg:col-span-2 flex items-center justify-between lg:justify-end gap-2">
+                <span className="num text-[11px] text-[#7c8ca3] whitespace-nowrap">
+                  {filteredAndSorted.length}/{rows.length}
                 </span>
                 <button
                   type="button"
                   onClick={() => exportScannerCsv(filteredAndSorted)}
                   disabled={filteredAndSorted.length === 0}
                   aria-label="Export scanner results to CSV"
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#2c384b] bg-[#0b0e14] hover:border-sky-400/45 text-[11px] font-semibold text-[#cbd5e1] disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[#1e2736] bg-[#0b0f16] hover:border-[#2c384a] text-[11px] font-medium text-[#cbd5e1] disabled:opacity-50 cursor-pointer whitespace-nowrap transition-colors"
                 >
                   <Download className="w-3 h-3" aria-hidden="true" />
                   CSV
@@ -581,53 +619,13 @@ export function ScannerView({
               </div>
             </div>
 
-            {/* Plain-English AI Screener (Offline Trendlyne-style parser — 0 API key) */}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const parsed = parseNaturalLanguageScan(nlQuery);
-                setNlFeedback(parsed.explanation);
-                if (parsed.rules.length > 0) {
-                  setFilterChip("ALL");
-                  setMatchAllRules(parsed.matchAll);
-                  setCustomRules(parsed.rules);
-                  setShowRuleBuilder(true);
-                }
-              }}
-              className="space-y-1"
-            >
-              <div className="flex gap-1.5">
-                <div className="relative flex-1 min-w-0">
-                  <Sparkles
-                    className="w-3.5 h-3.5 text-purple-300 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                    aria-hidden="true"
-                  />
-                  <input
-                    type="text"
-                    value={nlQuery}
-                    onChange={(e) => setNlQuery(e.target.value)}
-                    placeholder="Ask in English: e.g. 'bullish momentum above vwap with high vol'…"
-                    aria-label="Natural language stock scanner query"
-                    className="w-full pl-8 pr-2.5 py-1.5 rounded-md border border-purple-400/35 bg-[#0b0e14] text-xs text-[#e5e7eb] placeholder:text-[#8494ab]"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="px-2.5 py-1.5 rounded-md border border-purple-400/45 bg-purple-500/20 hover:bg-purple-500/30 text-purple-100 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
-                >
-                  Apply
-                </button>
-              </div>
-              {nlFeedback && (
-                <div className="text-[10px] text-purple-200 px-1">{nlFeedback}</div>
-              )}
-            </form>
+            {nlFeedback && (
+              <div className="text-[11px] text-sky-300/90 px-0.5">{nlFeedback}</div>
+            )}
 
-            {/* StockEdge-style Trading Strategies (One-Tap Combo Scans) */}
+            {/* Pre-built Trading Strategies (One-Tap Combo Scans) */}
             <div className="flex overflow-x-auto no-scrollbar items-center gap-1.5 pb-0.5" role="group" aria-label="Pre-built trading strategies">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300 shrink-0 mr-0.5">
-                Strategies:
-              </span>
+              <span className="kpi-label shrink-0 mr-1">Strategies</span>
               {STOCKEDGE_STRATEGIES.map((st) => (
                 <button
                   key={st.id}
@@ -638,15 +636,15 @@ export function ScannerView({
                     setCustomRules(st.rules.map((r, i) => ({ ...r, id: `${st.id}_${i}` })));
                     setShowRuleBuilder(true);
                   }}
-                  className="shrink-0 px-2 py-0.5 rounded-md border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-200 text-[10px] font-semibold cursor-pointer whitespace-nowrap"
+                  className="chip-neutral shrink-0 px-2.5 py-1 rounded text-[11px] font-medium cursor-pointer whitespace-nowrap"
                 >
                   {st.name}
                 </button>
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Scanner filters">
-              <Filter className="w-3.5 h-3.5 text-[#94a3b8] mr-1" aria-hidden="true" />
+            <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#1e2736]/70" role="group" aria-label="Scanner filters">
+              <Filter className="w-3.5 h-3.5 text-[#7c8ca3] mr-0.5" aria-hidden="true" />
               {FILTER_CHIPS.map((chip) => {
                 const active = filterChip === chip.id;
                 return (
@@ -655,10 +653,8 @@ export function ScannerView({
                     type="button"
                     onClick={() => setFilterChip(chip.id)}
                     aria-pressed={active}
-                    className={`px-2.5 py-1 rounded-full border text-[11px] font-medium transition-colors cursor-pointer ${
-                      active
-                        ? "bg-sky-500/20 text-sky-300 border-sky-400/45"
-                        : "bg-[#0b0e14] text-[#94a3b8] border-[#2c384b] hover:text-[#e5e7eb]"
+                    className={`px-2.5 py-1 rounded text-[11px] font-medium cursor-pointer whitespace-nowrap ${
+                      active ? "chip-active" : "chip-neutral"
                     }`}
                   >
                     {chip.label}
@@ -669,10 +665,8 @@ export function ScannerView({
                 type="button"
                 onClick={() => setShowRuleBuilder((v) => !v)}
                 aria-expanded={showRuleBuilder}
-                className={`px-2.5 py-1 rounded-full border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
-                  showRuleBuilder || customRules.length > 0
-                    ? "bg-purple-500/22 text-purple-200 border-purple-400/45"
-                    : "bg-[#0b0e14] text-[#cbd5e1] border-[#2c384b] hover:text-[#e5e7eb]"
+                className={`px-2.5 py-1 rounded text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+                  showRuleBuilder || customRules.length > 0 ? "chip-active" : "chip-neutral"
                 }`}
               >
                 <SlidersHorizontal className="w-3 h-3" aria-hidden="true" />

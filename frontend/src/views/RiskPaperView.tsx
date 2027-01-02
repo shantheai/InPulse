@@ -431,25 +431,25 @@ export function RiskPaperView({
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-lg font-bold tracking-tight text-[#e5e7eb]">
+          <h1 className="text-lg font-semibold tracking-tight text-[#e6ebf2]">
             Risk, Alerts &amp; Paper Journal
           </h1>
           <p className="text-xs text-[#94a3b8]">
-            Indian statutory charge calculator (Dec 2026 schedule), edge-triggered alert rules &amp; simulated paper blotter.
+            Indian statutory charge calculator (Jan 2027 schedule), edge-triggered alert rules &amp; simulated paper blotter.
           </p>
         </div>
 
         {/* Sub-tab Strip */}
-        <div role="tablist" aria-label="Risk and paper trading sections" className="inline-flex rounded-lg border border-[#2c384b] bg-[#0d1118] p-1 gap-1">
+        <div role="tablist" aria-label="Risk and paper trading sections" className="inline-flex rounded-lg border border-[#1e2736] bg-[#0b0f16] p-1 gap-1">
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === "calculator"}
             onClick={() => setActiveTab("calculator")}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
               activeTab === "calculator"
-                ? "bg-sky-500/20 text-sky-300"
-                : "text-[#94a3b8] hover:text-[#e5e7eb]"
+                ? "bg-[#151b26] text-[#e6ebf2] border border-[#2c384a]"
+                : "text-[#94a3b8] border border-transparent hover:text-[#e6ebf2]"
             }`}
           >
             <Calculator className="w-3.5 h-3.5" aria-hidden="true" />
@@ -460,16 +460,16 @@ export function RiskPaperView({
             role="tab"
             aria-selected={activeTab === "alerts"}
             onClick={() => setActiveTab("alerts")}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
               activeTab === "alerts"
-                ? "bg-sky-500/20 text-sky-300"
-                : "text-[#94a3b8] hover:text-[#e5e7eb]"
+                ? "bg-[#151b26] text-[#e6ebf2] border border-[#2c384a]"
+                : "text-[#94a3b8] border border-transparent hover:text-[#e6ebf2]"
             }`}
           >
             <Bell className="w-3.5 h-3.5" aria-hidden="true" />
             Alerts
             {unackedCount > 0 && (
-              <span className="num px-1.5 rounded-full bg-amber-500 text-[#0b0e14] text-[10px] font-bold">
+              <span className="num px-1.5 rounded-full bg-amber-500 text-[#090c12] text-[10px] font-bold">
                 {unackedCount}
               </span>
             )}
@@ -479,16 +479,16 @@ export function RiskPaperView({
             role="tab"
             aria-selected={activeTab === "paper"}
             onClick={() => setActiveTab("paper")}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
               activeTab === "paper"
-                ? "bg-sky-500/20 text-sky-300"
-                : "text-[#94a3b8] hover:text-[#e5e7eb]"
+                ? "bg-[#151b26] text-[#e6ebf2] border border-[#2c384a]"
+                : "text-[#94a3b8] border border-transparent hover:text-[#e6ebf2]"
             }`}
           >
             <ShoppingCart className="w-3.5 h-3.5" aria-hidden="true" />
             Paper Blotter
             {openPosCount > 0 && (
-              <span className="num px-1.5 rounded-full bg-emerald-500 text-[#0b0e14] text-[10px] font-bold">
+              <span className="num px-1.5 rounded-full bg-emerald-500 text-[#090c12] text-[10px] font-bold">
                 {openPosCount}
               </span>
             )}

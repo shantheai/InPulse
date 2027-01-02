@@ -33,7 +33,6 @@ import { AILabPanel } from "../components/AILabPanel";
 import { ChronosForecastPanel } from "../components/ChronosForecastPanel";
 import { OrderBookDepth } from "../components/OrderBookDepth";
 import { PredictionToolsPanel } from "../components/PredictionToolsPanel";
-import { ProvenanceBadge } from "../components/ProvenanceBadge";
 import { StockEdgePatternsCard } from "../components/StockEdgePatternsCard";
 import { TechnicalGaugePanel } from "../components/TechnicalGaugePanel";
 import { UnifiedConfluenceCard } from "../components/UnifiedConfluenceCard";
@@ -63,6 +62,16 @@ export interface TerminalViewProps {
 }
 
 const TIMEFRAMES = ["1m", "5m", "15m"] as const;
+
+type TerminalSuiteTab = "call_sheet" | "quant_ai" | "patterns" | "chronos" | "depth";
+
+const TERMINAL_SUITE_TABS: ReadonlyArray<{ id: TerminalSuiteTab; label: string }> = [
+  { id: "call_sheet", label: "Call Sheet & TA" },
+  { id: "quant_ai", label: "Quant AI" },
+  { id: "patterns", label: "Patterns & Edge" },
+  { id: "chronos", label: "Chronos-3" },
+  { id: "depth", label: "Depth & Stats" },
+];
 
 const OVERLAY_CHIPS: Array<{ key: keyof ChartOverlayConfig; label: string; color: string }> = [
   { key: "vwap", label: "VWAP ±1σ", color: "#38bdf8" },
@@ -196,6 +205,7 @@ export function TerminalView({
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [subPane, setSubPane] = useState<SubPaneIndicator>("rsi");
+  const [suiteTab, setSuiteTab] = useState<TerminalSuiteTab>("call_sheet");
   const [overlayConfig, setOverlayConfig] = useState<ChartOverlayConfig>({
     vwap: true,
     ema: true,
@@ -386,8 +396,6 @@ export function TerminalView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <ProvenanceBadge meta={candlesData?.meta ?? detail?.meta} compact />
-
           <button
             type="button"
             onClick={() => onToggleStar(symbol, exchange)}
@@ -523,166 +531,198 @@ export function TerminalView({
             }
           />
 
-          {/* Smart Prediction Suite (Call Sheet, Pro TA, SMC, ATR Ladder, Levels, Fibs) */}
-          <PredictionToolsPanel
-            symbol={symbol}
-            exchange={exchange}
-            bars={candlesData?.bars ?? []}
-            overlays={candlesData?.overlays ?? null}
-            indicators={candlesData?.indicators ?? null}
-            ltp={
-              candlesData && candlesData.bars.length > 0
-                ? candlesData.bars[candlesData.bars.length - 1]!.close
-                : ltp
-            }
-            capital={capital}
-            riskPct={riskPct}
-            onLoadPlaybook={(playbookSetup) =>
-              onLoadInRiskCalc(symbol, exchange, playbookSetup, ltp)
-            }
-            onPaperTradeCall={(callSetup) =>
-              onQuickPaperTrade(symbol, exchange, callSetup, ltp)
-            }
-          />
-
-          {/* Offline Amazon Chronos-3-Tiny Zero-Shot Price Forecast */}
-          <ChronosForecastPanel
-            symbol={symbol}
-            timeframe={timeframe}
-            bars={candlesData?.bars ?? []}
-            onPaperTrade={(chronosSetup) =>
-              onQuickPaperTrade(symbol, exchange, chronosSetup, ltp)
-            }
-          />
-
-          {/* TradingView-style Technical Rating Gauges, MTF Matrix & NR4/NR7 Candlestick Patterns */}
-          <TechnicalGaugePanel
-            bars={candlesData?.bars ?? []}
-            overlays={candlesData?.overlays ?? null}
-            indicators={candlesData?.indicators ?? null}
-            timeframe={timeframe}
-          />
-
-          {/* StockEdge-style Edge Meter, Momentum Score, RS & Multi-Bar Chart Patterns */}
-          <StockEdgePatternsCard
-            symbol={symbol}
-            bars={candlesData?.bars ?? []}
-            overlays={candlesData?.overlays ?? null}
-            indicators={candlesData?.indicators ?? null}
-            onPaperTrade={(patSetup) =>
-              onQuickPaperTrade(symbol, exchange, patSetup, ltp)
-            }
-          />
-
-          {/* AI Prediction Centre, Backtest Lab & Self-Learning Accuracy Tracker */}
-          <AILabPanel
-            symbol={symbol}
-            exchange={exchange}
-            timeframe={timeframe}
-            bars={candlesData?.bars ?? []}
-            overlays={candlesData?.overlays ?? null}
-            indicators={candlesData?.indicators ?? null}
-            ltp={
-              candlesData && candlesData.bars.length > 0
-                ? candlesData.bars[candlesData.bars.length - 1]!.close
-                : ltp
-            }
-            capital={capital}
-            riskPct={riskPct}
-          />
-
-          {/* 5-Level Order Book Depth + Key Security Stats */}
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
-            <OrderBookDepth
-              orderBook={detail?.order_book ?? null}
-              sourceLabel={detail ? sourceShortLabel(detail.meta.source, detail.meta.delay_minutes) : undefined}
-            />
-
-            <div className="terminal-panel p-3 space-y-2.5">
-              <h3 className="text-xs font-semibold text-[#e5e7eb] uppercase tracking-wider">
-                Session &amp; Fundamentals
-              </h3>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-                <div>
-                  <dt className="text-[11px] text-[#94a3b8]">Open / Prev Close</dt>
-                  <dd className="num text-[#e5e7eb]">
-                    {quote ? `₹${formatPrice(quote.open)} / ₹${formatPrice(quote.previous_close)}` : "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[11px] text-[#94a3b8]">Day Range</dt>
-                  <dd className="num text-[#e5e7eb]">
-                    {quote ? `₹${formatPrice(quote.low)} – ₹${formatPrice(quote.high)}` : "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[11px] text-[#94a3b8]">VWAP</dt>
-                  <dd className="num text-sky-300 font-medium">
-                    {quote?.vwap ? `₹${formatPrice(quote.vwap)}` : "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[11px] text-[#94a3b8]">Delivery %</dt>
-                  <dd className="num text-[#e5e7eb]">
-                    {detail?.delivery_pct !== null && detail?.delivery_pct !== undefined
-                      ? `${detail.delivery_pct.toFixed(2)}%`
-                      : "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[11px] text-[#94a3b8]">Daily / Annual Vol</dt>
-                  <dd className="num text-[#e5e7eb]">
-                    {detail?.daily_volatility !== null && detail?.daily_volatility !== undefined
-                      ? `${detail.daily_volatility.toFixed(2)}%`
-                      : "—"}{" "}
-                    /{" "}
-                    {detail?.annual_volatility !== null && detail?.annual_volatility !== undefined
-                      ? `${detail.annual_volatility.toFixed(1)}%`
-                      : "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[11px] text-[#94a3b8]">Impact Cost</dt>
-                  <dd className="num text-[#e5e7eb]">
-                    {detail?.impact_cost !== null && detail?.impact_cost !== undefined
-                      ? `${detail.impact_cost.toFixed(3)}%`
-                      : "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[11px] text-[#94a3b8]">Market Cap</dt>
-                  <dd className="num text-[#e5e7eb]">{formatCrores(detail?.market_cap_cr)}</dd>
-                </div>
-                <div>
-                  <dt className="text-[11px] text-[#94a3b8]">Symbol / Sector P/E</dt>
-                  <dd className="num text-[#e5e7eb]">
-                    {detail?.symbol_pe ? detail.symbol_pe.toFixed(1) : "—"} /{" "}
-                    {detail?.sector_pe ? detail.sector_pe.toFixed(1) : "—"}
-                  </dd>
-                </div>
-              </dl>
-
-              {range52Pct !== null && detail && detail.year_low !== null && detail.year_high !== null && (
-                <div className="pt-2 border-t border-[#1f2937]">
-                  <div className="flex justify-between text-[11px] text-[#94a3b8] mb-1 num">
-                    <span>52W L ₹{formatPrice(detail.year_low)}</span>
-                    <span>52W Range</span>
-                    <span>52W H ₹{formatPrice(detail.year_high)}</span>
-                  </div>
-                  <div className="relative h-1.5 rounded-full bg-[#1f2937]">
-                    <div
-                      className="absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-sky-400 border border-[#0b0e14]"
-                      style={{ left: `calc(${range52Pct}% - 5px)` }}
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
+          {/* Segmented Analysis Suite Tabs — eliminates vertical dump, 0 features removed */}
+          <div
+            role="tablist"
+            aria-label="Stock analysis suites"
+            className="flex overflow-x-auto no-scrollbar items-center gap-1 rounded-lg border border-[#1e2736] bg-[#0b0f16] p-1"
+          >
+            {TERMINAL_SUITE_TABS.map((tab) => {
+              const active = suiteTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setSuiteTab(tab.id)}
+                  className={`shrink-0 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                    active
+                      ? "bg-[#151b26] text-[#e6ebf2] border border-[#2c384a]"
+                      : "text-[#94a3b8] border border-transparent hover:text-[#e6ebf2]"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
+
+          {suiteTab === "call_sheet" && (
+            <PredictionToolsPanel
+              symbol={symbol}
+              exchange={exchange}
+              bars={candlesData?.bars ?? []}
+              overlays={candlesData?.overlays ?? null}
+              indicators={candlesData?.indicators ?? null}
+              ltp={
+                candlesData && candlesData.bars.length > 0
+                  ? candlesData.bars[candlesData.bars.length - 1]!.close
+                  : ltp
+              }
+              capital={capital}
+              riskPct={riskPct}
+              onLoadPlaybook={(playbookSetup) =>
+                onLoadInRiskCalc(symbol, exchange, playbookSetup, ltp)
+              }
+              onPaperTradeCall={(callSetup) =>
+                onQuickPaperTrade(symbol, exchange, callSetup, ltp)
+              }
+            />
+          )}
+
+          {suiteTab === "chronos" && (
+            <ChronosForecastPanel
+              symbol={symbol}
+              timeframe={timeframe}
+              bars={candlesData?.bars ?? []}
+              onPaperTrade={(chronosSetup) =>
+                onQuickPaperTrade(symbol, exchange, chronosSetup, ltp)
+              }
+            />
+          )}
+
+          {suiteTab === "patterns" && (
+            <div className="space-y-3">
+              <StockEdgePatternsCard
+                symbol={symbol}
+                bars={candlesData?.bars ?? []}
+                overlays={candlesData?.overlays ?? null}
+                indicators={candlesData?.indicators ?? null}
+                onPaperTrade={(patSetup) =>
+                  onQuickPaperTrade(symbol, exchange, patSetup, ltp)
+                }
+              />
+              <TechnicalGaugePanel
+                bars={candlesData?.bars ?? []}
+                overlays={candlesData?.overlays ?? null}
+                indicators={candlesData?.indicators ?? null}
+                timeframe={timeframe}
+              />
+            </div>
+          )}
+
+          {suiteTab === "quant_ai" && (
+            <AILabPanel
+              symbol={symbol}
+              exchange={exchange}
+              timeframe={timeframe}
+              bars={candlesData?.bars ?? []}
+              overlays={candlesData?.overlays ?? null}
+              indicators={candlesData?.indicators ?? null}
+              ltp={
+                candlesData && candlesData.bars.length > 0
+                  ? candlesData.bars[candlesData.bars.length - 1]!.close
+                  : ltp
+              }
+              capital={capital}
+              riskPct={riskPct}
+            />
+          )}
+
+          {suiteTab === "depth" && (
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+              <OrderBookDepth
+                orderBook={detail?.order_book ?? null}
+                sourceLabel={detail ? sourceShortLabel(detail.meta.source, detail.meta.delay_minutes) : undefined}
+              />
+
+              <div className="terminal-panel p-3.5 space-y-2.5">
+                <h3 className="section-title">
+                  Session &amp; Fundamentals
+                </h3>
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                  <div>
+                    <dt className="kpi-label">Open / Prev Close</dt>
+                    <dd className="num text-[#e6ebf2] mt-0.5">
+                      {quote ? `₹${formatPrice(quote.open)} / ₹${formatPrice(quote.previous_close)}` : "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="kpi-label">Day Range</dt>
+                    <dd className="num text-[#e6ebf2] mt-0.5">
+                      {quote ? `₹${formatPrice(quote.low)} – ₹${formatPrice(quote.high)}` : "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="kpi-label">VWAP</dt>
+                    <dd className="num text-sky-300 font-medium mt-0.5">
+                      {quote?.vwap ? `₹${formatPrice(quote.vwap)}` : "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="kpi-label">Delivery %</dt>
+                    <dd className="num text-[#e6ebf2] mt-0.5">
+                      {detail?.delivery_pct !== null && detail?.delivery_pct !== undefined
+                        ? `${detail.delivery_pct.toFixed(2)}%`
+                        : "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="kpi-label">Daily / Annual Vol</dt>
+                    <dd className="num text-[#e6ebf2] mt-0.5">
+                      {detail?.daily_volatility !== null && detail?.daily_volatility !== undefined
+                        ? `${detail.daily_volatility.toFixed(2)}%`
+                        : "—"}{" "}
+                      /{" "}
+                      {detail?.annual_volatility !== null && detail?.annual_volatility !== undefined
+                        ? `${detail.annual_volatility.toFixed(1)}%`
+                        : "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="kpi-label">Impact Cost</dt>
+                    <dd className="num text-[#e6ebf2] mt-0.5">
+                      {detail?.impact_cost !== null && detail?.impact_cost !== undefined
+                        ? `${detail.impact_cost.toFixed(3)}%`
+                        : "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="kpi-label">Market Cap</dt>
+                    <dd className="num text-[#e6ebf2] mt-0.5">{formatCrores(detail?.market_cap_cr)}</dd>
+                  </div>
+                  <div>
+                    <dt className="kpi-label">Symbol / Sector P/E</dt>
+                    <dd className="num text-[#e6ebf2] mt-0.5">
+                      {detail?.symbol_pe ? detail.symbol_pe.toFixed(1) : "—"} /{" "}
+                      {detail?.sector_pe ? detail.sector_pe.toFixed(1) : "—"}
+                    </dd>
+                  </div>
+                </dl>
+
+                {range52Pct !== null && detail && detail.year_low !== null && detail.year_high !== null && (
+                  <div className="pt-2 border-t border-[#1e2736]">
+                    <div className="flex justify-between text-[11px] text-[#94a3b8] mb-1 num">
+                      <span>52W L ₹{formatPrice(detail.year_low)}</span>
+                      <span>52W Range</span>
+                      <span>52W H ₹{formatPrice(detail.year_high)}</span>
+                    </div>
+                    <div className="relative h-1.5 rounded-full bg-[#1e2736]">
+                      <div
+                        className="absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-sky-400 border border-[#090c12]"
+                        style={{ left: `calc(${range52Pct}% - 5px)` }}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Right Insights Sidebar */}
-        <aside className="lg:col-span-4 xl:col-span-4 space-y-3 min-w-0">
+        {/* Right Insights Sidebar — sticky on desktop so zero vertical void */}
+        <aside className="lg:col-span-4 xl:col-span-4 space-y-3 min-w-0 lg:sticky lg:top-16 self-start">
           {/* Composite Bias Gauge */}
           <section className="terminal-panel p-3.5">
             <div className="flex items-center justify-between gap-2 mb-1">

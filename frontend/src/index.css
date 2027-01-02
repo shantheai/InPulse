@@ -24,20 +24,21 @@
 
 :root {
   color-scheme: dark;
-  --bg-canvas: #0b0e14;
-  --bg-panel: #11161f;
-  --bg-elevated: #161d2a;
-  --border-hairline: #1f2937;
-  --text-primary: #e5e7eb;
+  --bg-canvas: #090c12;
+  --bg-panel: #0f141c;
+  --bg-elevated: #151b26;
+  --border-hairline: #1e2736;
+  --border-strong: #2c384a;
+  --text-primary: #e6ebf2;
   --text-secondary: #94a3b8;
-  --text-muted: #8494ab;
+  --text-muted: #7c8ca3;
   --accent-bull: #10b981;
   --accent-bear: #f43f5e;
   --accent-warn: #f59e0b;
   --accent-fallback: #a855f7;
   --accent-sky: #38bdf8;
-  --scrollbar-track: #0e131b;
-  --scrollbar-thumb: #334155;
+  --scrollbar-track: #0c1017;
+  --scrollbar-thumb: #2b3648;
   accent-color: #38bdf8;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
@@ -72,6 +73,7 @@ body,
   color: var(--text-primary);
   font-family: var(--font-sans);
   overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* Crisp numeric alignment across all market tables and readouts */
@@ -87,7 +89,7 @@ body,
 /* Subtle 600ms live tick price flashes */
 @keyframes tick-flash-up {
   0% {
-    background-color: rgba(16, 185, 129, 0.26);
+    background-color: rgba(16, 185, 129, 0.22);
   }
   100% {
     background-color: transparent;
@@ -96,7 +98,7 @@ body,
 
 @keyframes tick-flash-down {
   0% {
-    background-color: rgba(244, 63, 94, 0.26);
+    background-color: rgba(244, 63, 94, 0.22);
   }
   100% {
     background-color: transparent;
@@ -113,7 +115,7 @@ body,
   border-radius: 4px;
 }
 
-/* Subtle panel & card surfaces */
+/* Unified restrained SaaS panel & card surfaces */
 .terminal-panel {
   background-color: var(--bg-panel);
   border: 1px solid var(--border-hairline);
@@ -122,8 +124,51 @@ body,
 
 .terminal-panel-elevated {
   background-color: var(--bg-elevated);
-  border: 1px solid #283548;
+  border: 1px solid var(--border-strong);
   border-radius: 0.5rem;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.625rem 0.875rem;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.section-title {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #cbd5e1;
+}
+
+.kpi-label {
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.chip-neutral {
+  background-color: #0b0f16;
+  border: 1px solid var(--border-hairline);
+  color: var(--text-secondary);
+  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.chip-neutral:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.chip-active {
+  background-color: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #bae6fd;
 }
 
 /* Native <dialog> modal scroll containment (MWG dialog guide) */

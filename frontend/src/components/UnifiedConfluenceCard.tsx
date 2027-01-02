@@ -96,19 +96,16 @@ export function UnifiedConfluenceCard({
   const tone =
     conf.verdict === "STRONG_BUY" || conf.verdict === "BUY"
       ? {
-          border: "border-emerald-400/45",
-          badge: "bg-emerald-500/20 border-emerald-400/50 text-emerald-200",
-          text: "text-emerald-300",
+          badge: "bg-emerald-500/16 border-emerald-500/35 text-emerald-300",
+          text: "text-emerald-400",
         }
       : conf.verdict === "STRONG_SELL" || conf.verdict === "SELL"
         ? {
-            border: "border-rose-400/45",
-            badge: "bg-rose-500/20 border-rose-400/50 text-rose-200",
-            text: "text-rose-300",
+            badge: "bg-rose-500/16 border-rose-500/35 text-rose-300",
+            text: "text-rose-400",
           }
         : {
-            border: "border-amber-400/40",
-            badge: "bg-amber-500/18 border-amber-400/45 text-amber-200",
+            badge: "bg-amber-500/14 border-amber-500/30 text-amber-300",
             text: "text-amber-300",
           };
 
@@ -146,23 +143,23 @@ export function UnifiedConfluenceCard({
 
   return (
     <section
-      className={`terminal-panel p-3.5 space-y-2.5 border ${tone.border}`}
+      className="terminal-panel p-3.5 space-y-2.5"
       aria-label="Unified Multi-Engine Trade Verdict"
     >
       {/* Hero Verdict Row */}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-sky-300 flex items-center gap-1">
-            <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
+          <div className="section-title flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-hidden="true" />
             Unified AI Verdict · {conf.votes.length} Engines Fused
           </div>
-          <div className="flex items-center gap-2 mt-1 flex-wrap">
-            <span className={`px-2.5 py-0.5 rounded-full border text-xs font-extrabold inline-flex items-center gap-1 ${tone.badge}`}>
+          <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+            <span className={`px-2.5 py-0.5 rounded border text-xs font-bold inline-flex items-center gap-1 ${tone.badge}`}>
               {(conf.verdict === "STRONG_BUY" || conf.verdict === "BUY") && <TrendingUp className="w-3.5 h-3.5" aria-hidden="true" />}
               {(conf.verdict === "STRONG_SELL" || conf.verdict === "SELL") && <TrendingDown className="w-3.5 h-3.5" aria-hidden="true" />}
               {conf.label}
             </span>
-            <span className={`num text-sm font-black ${tone.text}`}>
+            <span className={`num text-sm font-bold ${tone.text}`}>
               {conf.score > 0 ? "+" : ""}
               {conf.score}/100
             </span>

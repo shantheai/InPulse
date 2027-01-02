@@ -79,7 +79,7 @@ export function Shell({
         {/* Desktop / Tablet Left Navigation Rail */}
         <aside
           aria-label="Primary terminal navigation"
-          className="hidden md:flex w-[58px] lg:w-[68px] shrink-0 border-r border-[#1f2937] bg-[#0d1118] flex-col items-center py-2.5 gap-1.5"
+          className="hidden md:flex w-[60px] lg:w-[68px] shrink-0 border-r border-[#1e2736] bg-[#0b0f16] flex-col items-center py-2.5 gap-1"
         >
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -95,19 +95,22 @@ export function Shell({
                 aria-current={active ? "page" : undefined}
                 aria-label={`${item.label} (shortcut ${item.keyHint})`}
                 title={`${item.label} [${item.keyHint}]`}
-                className={`relative w-11 lg:w-14 py-2 rounded-lg flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer border ${
+                className={`relative w-12 lg:w-14 py-2 rounded-lg flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
                   active
-                    ? "bg-sky-500/15 text-sky-300 border-sky-400/35"
-                    : "text-[#94a3b8] border-transparent hover:text-[#e5e7eb] hover:bg-[#161d2a]"
+                    ? "bg-[#151b26] text-[#f1f5f9]"
+                    : "text-[#8494ab] hover:text-[#e6ebf2] hover:bg-[#11161f]"
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r bg-sky-400"
+                  />
+                )}
+                <Icon className={`w-4 h-4 shrink-0 ${active ? "text-sky-400" : ""}`} aria-hidden="true" />
                 <span className="text-[10px] font-medium leading-none">{item.shortLabel}</span>
-                <span className="num text-[9px] text-[#8494ab] leading-none mt-0.5">
-                  {item.keyHint}
-                </span>
                 {badge > 0 && (
-                  <span className="num absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-[#0b0e14] text-[10px] font-bold flex items-center justify-center">
+                  <span className="num absolute -top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-amber-500 text-[#090c12] text-[9px] font-bold flex items-center justify-center">
                     {badge > 9 ? "9+" : badge}
                   </span>
                 )}
@@ -117,22 +120,22 @@ export function Shell({
         </aside>
 
         {/* Main Workspace — extra bottom padding on mobile clears fixed bottom nav */}
-        <main className="flex-1 min-w-0 p-2.5 sm:p-3 lg:p-4 pb-20 md:pb-4 overflow-x-clip">
-          {children}
+        <main className="flex-1 min-w-0 p-3 sm:p-4 lg:p-5 pb-20 md:pb-6 overflow-x-clip">
+          <div className="max-w-[1600px] mx-auto w-full min-w-0">{children}</div>
         </main>
       </div>
 
       {/* Persistent Regulatory Disclaimer Footer */}
-      <footer className="hidden md:flex border-t border-[#1f2937] bg-[#0d1118] px-4 py-2 flex-wrap items-center justify-between gap-2 text-[11px] text-[#94a3b8]">
+      <footer className="hidden md:flex border-t border-[#1e2736] bg-[#0b0f16] px-5 py-2 flex-wrap items-center justify-between gap-2 text-[11px] text-[#7c8ca3]">
         <p className="leading-snug">
-          <strong className="text-[#e5e7eb] font-semibold">Disclaimer:</strong>{" "}
+          <strong className="text-[#cbd5e1] font-medium">Disclaimer:</strong>{" "}
           Educational &amp; analytical insights only — not SEBI-registered investment advice.
           Paper trading only; no real broker order execution.
         </p>
-        <div className="flex items-center gap-3 text-[10px] text-[#8494ab] whitespace-nowrap">
+        <div className="flex items-center gap-3 text-[10px] text-[#7c8ca3] whitespace-nowrap">
           <span>Shortcuts: / Search · 1–6 Views · Space Replay · R Refresh</span>
           <span>
-            Charts powered by{" "}
+            Charts by{" "}
             <a
               href="https://www.tradingview.com/"
               target="_blank"
@@ -148,7 +151,7 @@ export function Shell({
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#1f2937] bg-[#0b0e14]/98 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#1e2736] bg-[#090c12]/98 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
       >
         <div className="grid grid-cols-6 h-14 px-0.5">
           {NAV_ITEMS.map((item) => {
@@ -163,16 +166,22 @@ export function Shell({
                 onClick={() => onSelectView(item.id)}
                 aria-current={active ? "page" : undefined}
                 aria-label={item.label}
-                className={`relative flex flex-col items-center justify-center gap-0.5 rounded-lg mx-0.5 my-1 transition-colors cursor-pointer ${
+                className={`relative flex flex-col items-center justify-center gap-1 mx-0.5 my-1 rounded-md transition-colors cursor-pointer ${
                   active
-                    ? "text-sky-300 bg-sky-500/12"
-                    : "text-[#94a3b8] active:bg-[#161d2a]"
+                    ? "text-sky-300"
+                    : "text-[#8494ab] active:bg-[#151b26]"
                 }`}
               >
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -top-1 inset-x-3 h-0.5 rounded-full bg-sky-400"
+                  />
+                )}
                 <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span className="text-[10px] font-medium leading-none">{item.shortLabel}</span>
                 {badge > 0 && (
-                  <span className="num absolute top-1 right-2.5 min-w-[14px] h-3.5 px-1 rounded-full bg-amber-500 text-[#0b0e14] text-[9px] font-bold flex items-center justify-center">
+                  <span className="num absolute top-1 right-2.5 min-w-[14px] h-3.5 px-1 rounded-full bg-amber-500 text-[#090c12] text-[9px] font-bold flex items-center justify-center">
                     {badge > 9 ? "9+" : badge}
                   </span>
                 )}

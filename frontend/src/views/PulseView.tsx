@@ -84,18 +84,18 @@ function MoverTable({
 
   return (
     <section className="terminal-panel flex flex-col min-w-0">
-      <div className="flex items-center justify-between px-3 py-2 border-b border-[#1f2937]">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-[#e5e7eb] flex items-center gap-1.5">
+      <div className="panel-header">
+        <h2 className="section-title flex items-center gap-1.5">
           <Icon className={`w-3.5 h-3.5 ${iconClass}`} aria-hidden="true" />
           {title}
         </h2>
-        <span className="num text-[10px] text-[#94a3b8]">{items.length}</span>
+        <span className="num text-[10px] text-[#7c8ca3]">{items.length}</span>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-xs border-collapse">
           <caption className="sr-only-status">{title}</caption>
           <thead>
-            <tr className="border-b border-[#1f2937] text-[10px] uppercase tracking-wider text-[#94a3b8]">
+            <tr className="border-b border-[#1e2736] kpi-label">
               <th scope="col" className="text-left font-medium px-2.5 py-1.5">Symbol</th>
               <th scope="col" className="text-right font-medium px-2 py-1.5 whitespace-nowrap">LTP</th>
               <th scope="col" className="text-right font-medium px-2 py-1.5 whitespace-nowrap">% Chg</th>
@@ -104,7 +104,7 @@ function MoverTable({
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#1f2937]/60">
+          <tbody className="divide-y divide-[#1e2736]/60">
             {items.length === 0 ? (
               <tr>
                 <td colSpan={4} className="px-3 py-5 text-center text-[#94a3b8]">
@@ -238,7 +238,7 @@ export function PulseView({ snapshot, flashMap, onOpenSymbol, onOpenValueAI }: P
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-lg font-bold tracking-tight text-[#e5e7eb]">Market Pulse</h1>
+          <h1 className="text-lg font-semibold tracking-tight text-[#e6ebf2]">Market Pulse</h1>
           <p className="text-xs text-[#94a3b8]">
             Live breadth, institutional flows, sector rotation, movers &amp; dual-exchange spread monitor.
           </p>
@@ -247,33 +247,32 @@ export function PulseView({ snapshot, flashMap, onOpenSymbol, onOpenValueAI }: P
           <button
             type="button"
             onClick={() => setSelectedSector(null)}
-            className="px-2.5 py-1 rounded-md border border-sky-400/40 bg-sky-500/15 text-xs font-medium text-sky-300 hover:bg-sky-500/25 transition-colors cursor-pointer"
+            className="px-2.5 py-1 rounded-md border border-sky-400/35 bg-sky-500/12 text-xs font-medium text-sky-300 hover:bg-sky-500/20 transition-colors cursor-pointer"
           >
             Clear sector filter: {selectedSector}
           </button>
         )}
       </div>
 
-      {/* Tickertape-style Market Mood Index (Fear & Greed Gauge) */}
-      <MarketMoodGauge mood={marketMood} />
+      {/* Unified Hero Row: Market Mood Gauge (7-col) | Market Breadth (5-col) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+        <MarketMoodGauge mood={marketMood} className="lg:col-span-7" />
 
-      {/* Top Hero Strip: Breadth | GIFT Nifty | FII/DII Net Flow */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
         {/* Market Breadth */}
-        <section className="terminal-panel p-3.5 lg:col-span-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#e5e7eb] flex items-center gap-1.5">
-              <BarChart3 className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+        <section className="terminal-panel lg:col-span-5 flex flex-col justify-between">
+          <div className="panel-header">
+            <h2 className="section-title flex items-center gap-1.5">
+              <BarChart3 className="w-3.5 h-3.5 text-[#94a3b8]" aria-hidden="true" />
               Market Breadth
             </h2>
             {breadth && (
               <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
                   breadth.breadth_score >= 15
-                    ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/35"
+                    ? "bg-emerald-500/12 text-emerald-300 border-emerald-500/30"
                     : breadth.breadth_score <= -15
-                      ? "bg-rose-500/15 text-rose-300 border-rose-500/35"
-                      : "bg-slate-700/40 text-slate-200 border-slate-600/50"
+                      ? "bg-rose-500/12 text-rose-300 border-rose-500/30"
+                      : "bg-[#151b26] text-slate-300 border-[#2c384a]"
                 }`}
               >
                 {breadth.regime.replace(/_/g, " ")}
@@ -281,105 +280,102 @@ export function PulseView({ snapshot, flashMap, onOpenSymbol, onOpenValueAI }: P
             )}
           </div>
 
-          {breadth ? (
-            <>
-              <div className="flex items-baseline justify-between gap-3 mb-2">
-                <div>
-                  <div className="text-[11px] text-[#94a3b8]">Advances</div>
-                  <div className="num text-xl font-bold text-emerald-400">{breadth.advances}</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-[11px] text-[#94a3b8]">A/D Ratio</div>
-                  <div className="num text-lg font-bold text-[#e5e7eb]">
-                    {breadth.ad_ratio.toFixed(2)}
+          <div className="p-3.5 flex-1 flex flex-col justify-center">
+            {breadth ? (
+              <>
+                <div className="grid grid-cols-4 gap-2 mb-3">
+                  <div>
+                    <div className="kpi-label">Adv</div>
+                    <div className="num text-xl font-semibold text-emerald-400 mt-0.5">{breadth.advances}</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="kpi-label">A/D</div>
+                    <div className="num text-xl font-semibold text-[#e6ebf2] mt-0.5">
+                      {breadth.ad_ratio.toFixed(2)}
+                    </div>
+                  </div>
+                  <div className="text-center">
+                    <div className="kpi-label">Flat</div>
+                    <div className="num text-xl font-semibold text-[#94a3b8] mt-0.5">{breadth.unchanged}</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="kpi-label">Dec</div>
+                    <div className="num text-xl font-semibold text-rose-400 mt-0.5">{breadth.declines}</div>
                   </div>
                 </div>
-                <div className="text-center">
-                  <div className="text-[11px] text-[#94a3b8]">Unchanged</div>
-                  <div className="num text-base font-semibold text-[#94a3b8]">{breadth.unchanged}</div>
-                </div>
-                <div className="text-right">
-                  <div className="text-[11px] text-[#94a3b8]">Declines</div>
-                  <div className="num text-xl font-bold text-rose-400">{breadth.declines}</div>
-                </div>
-              </div>
 
-              <div className="h-2.5 w-full rounded-full overflow-hidden bg-[#1f2937] flex">
-                <div
-                  className="h-full bg-emerald-500 transition-[width] duration-300"
-                  style={{ width: `${advancePct}%` }}
-                />
-                <div
-                  className="h-full bg-slate-500/60"
-                  style={{ width: `${Math.max(0, 100 - advancePct - declinePct)}%` }}
-                />
-                <div
-                  className="h-full bg-rose-500 transition-[width] duration-300"
-                  style={{ width: `${declinePct}%` }}
-                />
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mt-2 text-[11px] text-[#94a3b8]">
-                <span className="num whitespace-nowrap">{advancePct.toFixed(1)}% advancing</span>
-                <span className="whitespace-nowrap">{breadth.scope}</span>
-                <span className="num whitespace-nowrap font-semibold text-[#e5e7eb]">
-                  Score: {breadth.breadth_score > 0 ? "+" : ""}{breadth.breadth_score.toFixed(0)}
-                </span>
-              </div>
-            </>
-          ) : (
-            <div className="py-4 text-xs text-[#94a3b8]">Breadth data awaiting feed update.</div>
+                <div className="h-2 w-full rounded-full overflow-hidden bg-[#1e2736] flex">
+                  <div
+                    className="h-full bg-emerald-500 transition-[width] duration-300"
+                    style={{ width: `${advancePct}%` }}
+                  />
+                  <div
+                    className="h-full bg-slate-500/50"
+                    style={{ width: `${Math.max(0, 100 - advancePct - declinePct)}%` }}
+                  />
+                  <div
+                    className="h-full bg-rose-500 transition-[width] duration-300"
+                    style={{ width: `${declinePct}%` }}
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mt-2.5 text-[11px] text-[#94a3b8]">
+                  <span className="num whitespace-nowrap">{advancePct.toFixed(1)}% advancing</span>
+                  <span className="whitespace-nowrap text-[#7c8ca3]">{breadth.scope}</span>
+                  <span className="num whitespace-nowrap font-semibold text-[#e6ebf2]">
+                    Score {breadth.breadth_score > 0 ? "+" : ""}{breadth.breadth_score.toFixed(0)}
+                  </span>
+                </div>
+              </>
+            ) : (
+              <div className="py-4 text-xs text-[#94a3b8]">Breadth data awaiting feed update.</div>
+            )}
+          </div>
+
+          {!giftNifty && fiiDii.length === 0 && (
+            <div className="px-3.5 py-2 border-t border-[#1e2736] flex items-center justify-between gap-2 text-[10px] text-[#7c8ca3]">
+              <span className="flex items-center gap-1.5 min-w-0 truncate">
+                <Globe2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+                GIFT Nifty &amp; FII/DII require NSE live backend feed
+              </span>
+              <span className="shrink-0 font-medium text-[#94a3b8]">Standalone</span>
+            </div>
           )}
         </section>
+      </div>
 
-        {/* GIFT Nifty & FII/DII — show full cards when data exists; collapse into 1 compact row when unavailable */}
-        {!giftNifty && fiiDii.length === 0 ? (
-          <section className="terminal-panel px-3.5 py-2.5 lg:col-span-7 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#94a3b8]">
-            <div className="flex items-center gap-2">
-              <Globe2 className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-hidden="true" />
-              <span>
-                <strong className="text-[#e5e7eb]">GIFT Nifty</strong> &amp;{" "}
-                <strong className="text-[#e5e7eb]">FII/DII Flows</strong> require an NSE live backend feed (not available on direct Yahoo feed).
-              </span>
+      {/* GIFT Nifty & FII/DII full cards only when live data exists */}
+      {(giftNifty || fiiDii.length > 0) && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+          <section className="terminal-panel lg:col-span-5 flex flex-col justify-between">
+            <div className="panel-header">
+              <h2 className="section-title flex items-center gap-1.5">
+                <Globe2 className="w-3.5 h-3.5 text-[#94a3b8]" aria-hidden="true" />
+                GIFT Nifty
+              </h2>
+              {giftNifty && (
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#151b26] border border-[#2c384a] text-[#94a3b8]">
+                  {sourceShortLabel(giftNifty.source)}
+                </span>
+              )}
             </div>
-            <span className="px-2 py-0.5 rounded-full bg-purple-500/15 border border-purple-400/35 text-purple-200 text-[10px] font-semibold whitespace-nowrap">
-              Standalone Feed
-            </span>
-          </section>
-        ) : (
-          <>
-            {/* GIFT Nifty */}
-            <section className="terminal-panel p-3.5 lg:col-span-3 flex flex-col justify-between">
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-[#e5e7eb] flex items-center gap-1.5">
-                  <Globe2 className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
-                  GIFT Nifty
-                </h2>
-                {giftNifty && (
-                  <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#161d2a] border border-[#2c384b] text-[#94a3b8]">
-                    {sourceShortLabel(giftNifty.source)}
-                  </span>
-                )}
-              </div>
-
+            <div className="p-3.5">
               {giftNifty ? (
                 <>
-                  <div>
-                    <div className="num text-2xl font-bold text-[#e5e7eb]">
-                      {formatPrice(giftNifty.last_price)}
-                    </div>
-                    <div className={`num text-sm font-semibold mt-0.5 ${deltaColorClass(giftNifty.day_change)}`}>
-                      {giftNifty.day_change > 0 ? "+" : ""}
-                      {formatPrice(giftNifty.day_change)} ({formatPct(giftNifty.pct_change)})
-                    </div>
+                  <div className="num text-2xl font-semibold text-[#e6ebf2]">
+                    {formatPrice(giftNifty.last_price)}
                   </div>
-                  <div className="mt-3 pt-2 border-t border-[#1f2937] grid grid-cols-2 gap-2 text-[11px]">
+                  <div className={`num text-sm font-semibold mt-0.5 ${deltaColorClass(giftNifty.day_change)}`}>
+                    {giftNifty.day_change > 0 ? "+" : ""}
+                    {formatPrice(giftNifty.day_change)} ({formatPct(giftNifty.pct_change)})
+                  </div>
+                  <div className="mt-3 pt-2 border-t border-[#1e2736] grid grid-cols-2 gap-2 text-[11px]">
                     <div>
-                      <span className="text-[#94a3b8] block">Expiry</span>
-                      <span className="num text-[#e5e7eb]">{giftNifty.expiry_date ?? "—"}</span>
+                      <span className="text-[#7c8ca3] block">Expiry</span>
+                      <span className="num text-[#e6ebf2]">{giftNifty.expiry_date ?? "—"}</span>
                     </div>
                     <div className="text-right">
-                      <span className="text-[#94a3b8] block">Updated</span>
-                      <span className="num text-[#e5e7eb]">
+                      <span className="text-[#7c8ca3] block">Updated</span>
+                      <span className="num text-[#e6ebf2]">
                         {giftNifty.timestamp_ist ? formatIsoIstTime(giftNifty.timestamp_ist) : "—"}
                       </span>
                     </div>
@@ -390,18 +386,17 @@ export function PulseView({ snapshot, flashMap, onOpenSymbol, onOpenValueAI }: P
                   GIFT Nifty unavailable on current feed.
                 </div>
               )}
-            </section>
+            </div>
+          </section>
 
-            {/* FII / DII Net Flow */}
-            <section className="terminal-panel p-3.5 lg:col-span-4 flex flex-col justify-between">
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-[#e5e7eb]">
-                  FII / DII Net Flow (₹ Cr)
-                </h2>
-                {fiiDii[0]?.date && (
-                  <span className="num text-[10px] text-[#94a3b8]">{fiiDii[0].date}</span>
-                )}
-              </div>
+          <section className="terminal-panel lg:col-span-7 flex flex-col justify-between">
+            <div className="panel-header">
+              <h2 className="section-title">FII / DII Net Flow (₹ Cr)</h2>
+              {fiiDii[0]?.date && (
+                <span className="num text-[10px] text-[#7c8ca3]">{fiiDii[0].date}</span>
+              )}
+            </div>
+            <div className="p-3.5">
               {fiiDii.length === 0 ? (
                 <div className="py-3 text-xs text-[#94a3b8]">
                   Institutional cash flow data unavailable right now.
@@ -414,19 +409,19 @@ export function PulseView({ snapshot, flashMap, onOpenSymbol, onOpenValueAI }: P
                     return (
                       <div key={`${entry.category}-${entry.date}`}>
                         <div className="flex items-baseline justify-between gap-2 text-xs mb-1">
-                          <span className="font-semibold text-[#e5e7eb]">{entry.category}</span>
-                          <span className={`num font-bold ${isPos ? "text-emerald-400" : "text-rose-400"}`}>
+                          <span className="font-semibold text-[#e6ebf2]">{entry.category}</span>
+                          <span className={`num font-semibold ${isPos ? "text-emerald-400" : "text-rose-400"}`}>
                             {entry.net_value_cr > 0 ? "+" : ""}
                             {formatCrores(entry.net_value_cr)}
                           </span>
                         </div>
-                        <div className="h-1.5 rounded-full bg-[#1f2937] overflow-hidden">
+                        <div className="h-1.5 rounded-full bg-[#1e2736] overflow-hidden">
                           <div
                             className={`h-full rounded-full ${isPos ? "bg-emerald-500" : "bg-rose-500"}`}
                             style={{ width: `${widthPct}%` }}
                           />
                         </div>
-                        <div className="flex justify-between text-[10px] text-[#94a3b8] mt-0.5 num">
+                        <div className="flex justify-between text-[10px] text-[#7c8ca3] mt-0.5 num">
                           <span>Buy {formatCrores(entry.buy_value_cr)}</span>
                           <span>Sell {formatCrores(entry.sell_value_cr)}</span>
                         </div>
@@ -435,82 +430,146 @@ export function PulseView({ snapshot, flashMap, onOpenSymbol, onOpenValueAI }: P
                   })}
                 </div>
               )}
-            </section>
-          </>
-        )}
-      </div>
-
-      {/* Sector Performance Heatmap */}
-      <section className="terminal-panel p-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#e5e7eb]">
-            Sector Performance Heatmap
-          </h2>
-          <span className="text-[11px] text-[#94a3b8]">Click any sector tile to inspect constituents</span>
+            </div>
+          </section>
         </div>
-        {sortedSectors.length === 0 ? (
-          <div className="py-4 text-xs text-[#94a3b8]">Sector breakdown awaiting market quotes.</div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-2">
-            {sortedSectors.map((sec) => {
-              const active = selectedSector === sec.sector;
-              return (
-                <button
-                  key={sec.sector}
-                  type="button"
-                  onClick={() => setSelectedSector((prev) => (prev === sec.sector ? null : sec.sector))}
-                  aria-pressed={active}
-                  className={`rounded-lg border p-2.5 text-left transition-all cursor-pointer ${heatTileColors(sec.pct_change)} ${
-                    active ? "ring-2 ring-sky-400 ring-offset-1 ring-offset-[#11161f]" : "hover:brightness-110"
-                  }`}
-                >
-                  <div className="text-[11px] sm:text-xs font-semibold leading-tight line-clamp-2 min-h-[28px] sm:min-h-0">
-                    {sec.sector}
-                  </div>
-                  <div className="num text-base font-bold mt-0.5">{formatPct(sec.pct_change)}</div>
-                  <div className="flex items-center justify-between mt-1.5 text-[10px] opacity-90 num">
-                    <span>
-                      {sec.advances}A / {sec.declines}D
-                    </span>
-                    <span>{sec.stock_count} stk</span>
-                  </div>
-                  {sec.top_gainer && (
-                    <div className="text-[10px] opacity-85 truncate mt-0.5">
-                      Top: {sec.top_gainer}
-                    </div>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        )}
+      )}
 
-        {/* Inline constituent strip when a sector tile is clicked */}
-        {selectedSector && sectorQuotes.length > 0 && (
-          <div className="mt-3 pt-3 border-t border-[#1f2937]">
-            <div className="text-[11px] font-semibold text-[#94a3b8] mb-2">
-              {selectedSector} Constituents ({sectorQuotes.length})
+      {/* Sector Performance Heatmap — 7 columns for 21 tiles = 3 complete balanced rows */}
+      <section className="terminal-panel">
+        <div className="panel-header flex-wrap">
+          <h2 className="section-title">Sector Performance Heatmap</h2>
+          <span className="text-[11px] text-[#7c8ca3]">Click any sector to filter constituents</span>
+        </div>
+        <div className="p-3.5">
+          {sortedSectors.length === 0 ? (
+            <div className="py-4 text-xs text-[#94a3b8]">Sector breakdown awaiting market quotes.</div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7 gap-2">
+              {sortedSectors.map((sec) => {
+                const active = selectedSector === sec.sector;
+                return (
+                  <button
+                    key={sec.sector}
+                    type="button"
+                    onClick={() => setSelectedSector((prev) => (prev === sec.sector ? null : sec.sector))}
+                    aria-pressed={active}
+                    className={`rounded-md border p-2 text-left transition-all cursor-pointer ${heatTileColors(sec.pct_change)} ${
+                      active ? "ring-2 ring-sky-400 ring-offset-1 ring-offset-[#0f141c]" : "hover:brightness-110"
+                    }`}
+                  >
+                    <div className="text-[11px] font-semibold leading-tight truncate">
+                      {sec.sector}
+                    </div>
+                    <div className="num text-base font-bold mt-0.5">{formatPct(sec.pct_change)}</div>
+                    <div className="flex items-center justify-between mt-1 text-[10px] opacity-85 num">
+                      <span>{sec.advances}A/{sec.declines}D</span>
+                      <span>{sec.stock_count}</span>
+                    </div>
+                    {sec.top_gainer && (
+                      <div className="text-[10px] opacity-75 truncate mt-0.5">
+                        {sec.top_gainer}
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {sectorQuotes.map((q) => (
-                <button
-                  key={q.symbol}
-                  type="button"
-                  onClick={() => onOpenSymbol(q.symbol, q.exchange)}
-                  className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-[#2c384b] bg-[#0b0e14] hover:border-sky-400/50 hover:bg-[#161d2a] text-xs transition-colors cursor-pointer"
-                >
-                  <span className="num font-semibold text-[#e5e7eb]">{q.symbol}</span>
-                  <span className={`num font-medium ${deltaColorClass(q.pct_change)}`}>
-                    {formatPct(q.pct_change)}
-                  </span>
-                </button>
-              ))}
+          )}
+
+          {/* Inline constituent strip when a sector tile is clicked */}
+          {selectedSector && sectorQuotes.length > 0 && (
+            <div className="mt-3 pt-3 border-t border-[#1e2736]">
+              <div className="text-[11px] font-medium text-[#94a3b8] mb-2">
+                {selectedSector} Constituents ({sectorQuotes.length})
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {sectorQuotes.map((q) => (
+                  <button
+                    key={q.symbol}
+                    type="button"
+                    onClick={() => onOpenSymbol(q.symbol, q.exchange)}
+                    className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-[#1e2736] bg-[#0b0f16] hover:border-sky-400/40 text-xs transition-colors cursor-pointer"
+                  >
+                    <span className="num font-semibold text-[#e6ebf2]">{q.symbol}</span>
+                    <span className={`num font-medium ${deltaColorClass(q.pct_change)}`}>
+                      {formatPct(q.pct_change)}
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </section>
 
-      {/* Relative Rotation Graph (RRG) — Sectors & Stocks */}
+      {/* AI Value Picks — elevated directly below Heatmap for faster scanability */}
+      <section className="terminal-panel" aria-label="AI Undervalued Stock Picks">
+        <div className="panel-header flex-wrap">
+          <div>
+            <h2 className="section-title flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+              Value AI · Top Undervalued Picks
+            </h2>
+            <p className="text-[10px] text-[#7c8ca3] mt-0.5">
+              Ranked by Book Value (P/B), Graham Fair Value, ROE, Debt &amp; Sector Norms
+            </p>
+          </div>
+          {onOpenValueAI && (
+            <button
+              type="button"
+              onClick={onOpenValueAI}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#2c384a] bg-[#0b0f16] hover:border-emerald-400/45 text-[#e6ebf2] text-[11px] font-medium cursor-pointer whitespace-nowrap transition-colors"
+            >
+              Open Screener
+              <ArrowRight className="w-3 h-3 text-emerald-400" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        <div className="p-3.5 grid grid-cols-1 md:grid-cols-3 gap-2.5">
+          {topValuePicks.map((pick) => (
+            <button
+              key={pick.symbol}
+              type="button"
+              onClick={() => onOpenSymbol(pick.symbol, "NSE")}
+              className="text-left rounded-md bg-[#0b0f16] border border-[#1e2736] hover:border-[#2c384a] hover:bg-[#151b26] p-3 space-y-2 transition-colors cursor-pointer"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="num text-xs font-semibold text-[#e6ebf2]">{pick.symbol}</span>
+                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/12 border border-emerald-500/25 text-emerald-300 text-[9px] font-semibold">
+                      {pick.verdictLabel}
+                    </span>
+                  </div>
+                  <div className="text-[10px] text-[#7c8ca3] truncate mt-0.5">{pick.workingCategory}</div>
+                </div>
+                <span className="num text-base font-bold text-emerald-400 shrink-0">{pick.valueScore}</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2 pt-1.5 border-t border-[#1e2736] num text-[11px]">
+                <div>
+                  <span className="kpi-label block">P/B</span>
+                  <span className="text-[#e6ebf2] font-medium">{pick.pb !== null ? `${pick.pb.toFixed(2)}x` : "—"}</span>
+                </div>
+                <div>
+                  <span className="kpi-label block">ROE</span>
+                  <span className="text-[#e6ebf2] font-medium">{pick.roePct !== null ? `${pick.roePct.toFixed(1)}%` : "—"}</span>
+                </div>
+                <div>
+                  <span className="kpi-label block">Safety</span>
+                  <span className="text-emerald-400 font-medium">
+                    {pick.marginOfSafetyPct !== null
+                      ? `${pick.marginOfSafetyPct > 0 ? "+" : ""}${pick.marginOfSafetyPct.toFixed(0)}%`
+                      : "—"}
+                  </span>
+                </div>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Relative Rotation Graph (RRG) — Side-by-side SVG + Quadrant Table */}
       <SectorRRGCard
         snapshot={snapshot}
         onSelectSector={(sec) => setSelectedSector(sec)}
@@ -550,40 +609,40 @@ export function PulseView({ snapshot, flashMap, onOpenSymbol, onOpenValueAI }: P
         />
       </div>
 
-      {/* NSE vs BSE Spread Comparison Mini-Table */}
+      {/* NSE vs BSE Spread Comparison — single header notice instead of repeated row badges */}
       <section className="terminal-panel">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-b border-[#1f2937]">
-          <div className="flex items-center gap-2">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#e5e7eb] flex items-center gap-1.5">
-              <ArrowLeftRight className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+        <div className="panel-header flex-wrap">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="section-title flex items-center gap-1.5">
+              <ArrowLeftRight className="w-3.5 h-3.5 text-[#94a3b8]" aria-hidden="true" />
               NSE vs BSE Spread Monitor
             </h2>
             {anyDelayedSpread && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-200 border border-purple-400/45 text-[10px] font-semibold">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/12 text-amber-300 border border-amber-500/30 text-[10px] font-medium">
                 <AlertTriangle className="w-3 h-3" aria-hidden="true" />
-                DELAYED COMPARISON · 15m delayed
+                Delayed feed · 15m BSE lag
               </span>
             )}
           </div>
-          <span className="text-[11px] text-[#94a3b8]">
-            Cost-viability compares gross spread vs intraday round-trip statutory charges
+          <span className="text-[11px] text-[#7c8ca3]">
+            Compares gross dual-exchange spread vs round-trip statutory charges
           </span>
         </div>
         <div className="overflow-x-auto" role="region" aria-label="NSE versus BSE spreads" tabIndex={0}>
-          <table className="w-full text-xs border-collapse min-w-[680px]">
+          <table className="w-full text-xs border-collapse min-w-[640px]">
             <caption className="sr-only-status">NSE versus BSE dual-listed price spreads</caption>
             <thead>
-              <tr className="border-b border-[#1f2937] text-[10px] uppercase tracking-wider text-[#94a3b8]">
+              <tr className="border-b border-[#1e2736] kpi-label">
                 <th scope="col" className="text-left font-medium px-3 py-2">Symbol</th>
-                <th scope="col" className="text-right font-medium px-2 py-2">NSE LTP</th>
-                <th scope="col" className="text-right font-medium px-2 py-2">BSE LTP</th>
-                <th scope="col" className="text-right font-medium px-2 py-2">Spread ₹</th>
-                <th scope="col" className="text-right font-medium px-2 py-2">Spread %</th>
-                <th scope="col" className="text-left font-medium px-2 py-2">Status / Skew</th>
+                <th scope="col" className="text-right font-medium px-2.5 py-2">NSE LTP</th>
+                <th scope="col" className="text-right font-medium px-2.5 py-2">BSE LTP</th>
+                <th scope="col" className="text-right font-medium px-2.5 py-2">Spread ₹</th>
+                <th scope="col" className="text-right font-medium px-2.5 py-2">Spread %</th>
+                <th scope="col" className="text-left font-medium px-2.5 py-2">Sync / Skew</th>
                 <th scope="col" className="text-right font-medium px-3 py-2">Cost Check</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#1f2937]/60">
+            <tbody className="divide-y divide-[#1e2736]/60">
               {spreads.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-3 py-6 text-center text-[#94a3b8]">
@@ -597,46 +656,40 @@ export function PulseView({ snapshot, flashMap, onOpenSymbol, onOpenValueAI }: P
                     <tr
                       key={row.symbol}
                       onClick={() => onOpenSymbol(row.symbol, "NSE")}
-                      className="hover:bg-[#161d2a] transition-colors cursor-pointer"
+                      className="hover:bg-[#151b26] transition-colors cursor-pointer"
                     >
-                      <td className="px-3 py-2 num font-semibold text-[#e5e7eb]">{row.symbol}</td>
-                      <td className="px-2 py-2 num text-right text-[#e5e7eb]">₹{formatPrice(row.nse_ltp)}</td>
-                      <td className="px-2 py-2 num text-right text-[#e5e7eb]">
-                        ₹{formatPrice(row.bse_ltp)}
-                        {isDelayed && (
-                          <span className="ml-1.5 px-1 py-0.5 rounded bg-purple-500/20 text-purple-200 border border-purple-400/35 text-[9px] font-semibold whitespace-nowrap inline-block">
-                            15m del
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-2 py-2 num text-right text-[#e5e7eb]">₹{formatPrice(row.spread_abs)}</td>
-                      <td className="px-2 py-2 num text-right font-semibold text-sky-300">
+                      <td className="px-3 py-2 num font-semibold text-[#e6ebf2]">{row.symbol}</td>
+                      <td className="px-2.5 py-2 num text-right text-[#e6ebf2]">₹{formatPrice(row.nse_ltp)}</td>
+                      <td className="px-2.5 py-2 num text-right text-[#cbd5e1]">₹{formatPrice(row.bse_ltp)}</td>
+                      <td className="px-2.5 py-2 num text-right text-[#cbd5e1]">₹{formatPrice(row.spread_abs)}</td>
+                      <td className="px-2.5 py-2 num text-right font-semibold text-sky-300">
                         {formatPct(row.spread_pct, 3, false)}
                       </td>
-                      <td className="px-2 py-2">
-                        {row.delayed_comparison || row.async_quotes ? (
+                      <td
+                        className="px-2.5 py-2 whitespace-nowrap text-[11px]"
+                        title={row.delay_warning ?? row.async_reason ?? "Quote synchronization status"}
+                      >
+                        <span className="inline-flex items-center gap-1.5 text-[#94a3b8]">
                           <span
-                            title={row.delay_warning ?? row.async_reason ?? "Quotes are not synchronized"}
-                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/35 text-[10px] font-semibold"
-                          >
-                            <AlertTriangle className="w-3 h-3" aria-hidden="true" />
-                            DELAYED COMPARISON
-                            <span className="num opacity-85">({Math.round(row.quote_skew_sec)}s skew)</span>
+                            className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                              isDelayed ? "bg-amber-400" : "bg-emerald-400"
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span className={isDelayed ? "text-amber-300/90" : "text-emerald-300"}>
+                            {isDelayed ? "Delayed" : "Synced"}
                           </span>
-                        ) : (
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 text-[10px] font-semibold">
-                            SYNCED ({Math.round(row.quote_skew_sec)}s)
-                          </span>
-                        )}
+                          <span className="num text-[#7c8ca3]">· {Math.round(row.quote_skew_sec)}s</span>
+                        </span>
                       </td>
-                      <td className="px-3 py-2 text-right">
+                      <td className="px-3 py-2 text-right whitespace-nowrap">
                         {row.cost_viable && !isDelayed ? (
-                          <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 text-[10px] font-semibold">
-                            Viable vs {row.round_trip_cost_pct.toFixed(2)}%
+                          <span className="text-[11px] font-medium text-emerald-400">
+                            Viable ({row.round_trip_cost_pct.toFixed(2)}%)
                           </span>
                         ) : (
-                          <span className="num text-[11px] text-[#94a3b8]">
-                            Cost {row.round_trip_cost_pct.toFixed(2)}%
+                          <span className="num text-[11px] text-[#7c8ca3]">
+                            {row.round_trip_cost_pct.toFixed(2)}% cost
                           </span>
                         )}
                       </td>
@@ -646,72 +699,6 @@ export function PulseView({ snapshot, flashMap, onOpenSymbol, onOpenValueAI }: P
               )}
             </tbody>
           </table>
-        </div>
-      </section>
-
-      {/* AI Value Picks Preview Card */}
-      <section className="terminal-panel p-3.5 space-y-2.5" aria-label="AI Undervalued Stock Picks">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#e5e7eb] flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-              Value AI · Top Undervalued Picks
-            </h2>
-            <p className="text-[11px] text-[#94a3b8]">
-              Ranked by Book Value (P/B), Graham Fair Value, ROE, Debt, Growth &amp; Sector Norms
-            </p>
-          </div>
-          {onOpenValueAI && (
-            <button
-              type="button"
-              onClick={onOpenValueAI}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-500/18 border border-emerald-400/40 text-emerald-200 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
-            >
-              Full Value AI Screener
-              <ArrowRight className="w-3 h-3" aria-hidden="true" />
-            </button>
-          )}
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-          {topValuePicks.map((pick) => (
-            <button
-              key={pick.symbol}
-              type="button"
-              onClick={() => onOpenSymbol(pick.symbol, "NSE")}
-              className="text-left rounded-lg bg-[#0b0e14] border border-[#1f2937] hover:border-emerald-400/45 p-2.5 space-y-1.5 transition-colors cursor-pointer"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="num text-xs font-extrabold text-[#e5e7eb]">{pick.symbol}</span>
-                    <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/18 border border-emerald-400/40 text-emerald-200 text-[9px] font-bold">
-                      {pick.verdictLabel}
-                    </span>
-                  </div>
-                  <div className="text-[10px] text-[#94a3b8] truncate">{pick.workingCategory}</div>
-                </div>
-                <span className="num text-base font-black text-emerald-300 shrink-0">{pick.valueScore}</span>
-              </div>
-              <div className="grid grid-cols-3 gap-1 num text-[10px]">
-                <div>
-                  <span className="font-sans text-[#64748b] block">P/B</span>
-                  <span className="text-sky-300 font-semibold">{pick.pb !== null ? `${pick.pb.toFixed(2)}x` : "—"}</span>
-                </div>
-                <div>
-                  <span className="font-sans text-[#64748b] block">ROE</span>
-                  <span className="text-[#e5e7eb] font-semibold">{pick.roePct !== null ? `${pick.roePct.toFixed(1)}%` : "—"}</span>
-                </div>
-                <div>
-                  <span className="font-sans text-[#64748b] block">Safety</span>
-                  <span className="text-emerald-300 font-semibold">
-                    {pick.marginOfSafetyPct !== null
-                      ? `${pick.marginOfSafetyPct > 0 ? "+" : ""}${pick.marginOfSafetyPct.toFixed(0)}%`
-                      : "—"}
-                  </span>
-                </div>
-              </div>
-            </button>
-          ))}
         </div>
       </section>
     </div>
